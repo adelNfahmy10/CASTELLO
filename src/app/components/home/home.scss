@@ -194,9 +194,8 @@ header {
     outline-offset: 6px;
   }
 }
-
 // ==========================================
-// TOP GLASS SHELF
+// TOP LED GLASS SHELF
 // ==========================================
 
 .top {
@@ -204,30 +203,119 @@ header {
   left: 6%;
   right: 6%;
   top: 24%;
+  height: 14px;
+  z-index: 3;
 
-  height: 12px;
+  background: linear-gradient(180deg, #effff9 0%, #b9f9e8 25%, #65c9ac 65%, #347e6a 100%);
 
-  background: linear-gradient(180deg, rgba(160, 240, 215, 0.8), rgba(60, 150, 130, 0.5));
+  border-radius: 2px;
+  transform: perspective(500px) rotateX(-8deg);
 
-  box-shadow: 0 10px 14px -6px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    0 0 8px rgba(127, 255, 218, 0.9),
+    0 0 20px rgba(127, 255, 218, 0.55),
+    0 0 40px rgba(127, 255, 218, 0.25),
+    0 5px 0 #477d70,
+    0 9px 0 #29483f,
+    0 15px 25px rgba(0, 0, 0, 0.5);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -7px;
+    height: 7px;
+
+    background: linear-gradient(180deg, #9cf5dc, #438f79, #244d41);
+
+    box-shadow: 0 0 10px rgba(127, 255, 218, 0.7);
+  }
 
   &::after {
     content: '';
     position: absolute;
+    inset: 0;
 
-    left: 0;
-    right: 0;
-    bottom: -4px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.95), transparent);
 
-    height: 3px;
+    height: 2px;
+    filter: blur(1px);
+  }
 
-    background: linear-gradient(90deg, #8d8f90, #fff, #8d8f90);
+  .support {
+    position: absolute;
+    top: calc(100% + 6px);
 
-    opacity: 0.55;
+    width: 11px;
+    height: 38px;
 
-    transition:
-      opacity 0.6s,
-      box-shadow 0.6s;
+    background: linear-gradient(
+      90deg,
+      #193a32 0%,
+      #397d69 18%,
+      #b5ffe8 42%,
+      #72d9bb 55%,
+      #285c4d 82%,
+      #17392f 100%
+    );
+
+    border-radius: 2px;
+
+    transform: perspective(300px) rotateY(-8deg);
+    transform-style: preserve-3d;
+
+    // box-shadow:
+    //   inset 1px 0 2px rgba(255, 255, 255, 0.55),
+    //   inset -2px 0 3px rgba(0, 0, 0, 0.35),
+    //   0 0 5px rgba(127, 255, 218, 0.5),
+    //   0 0 12px rgba(127, 255, 218, 0.25),
+    //   4px 6px 10px rgba(0, 0, 0, 0.45);
+
+    // Metallic side reflection
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 3px;
+      width: 2px;
+
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.9),
+        rgba(127, 255, 218, 0.3),
+        transparent
+      );
+
+      filter: blur(0.5px);
+    }
+
+    // Wall mounting plate
+    &::after {
+      content: '';
+      position: absolute;
+      left: -5px;
+      right: -5px;
+      bottom: -3px;
+      height: 6px;
+
+      background: linear-gradient(180deg, #a5f5df, #397d69 50%, #193a32);
+
+      border-radius: 2px;
+
+      // box-shadow:
+      //   0 2px 5px rgba(0, 0, 0, 0.4),
+      //   0 0 7px rgba(127, 255, 218, 0.35);
+    }
+
+    &:first-child {
+      left: 12%;
+    }
+
+    &:last-child {
+      right: 12%;
+    }
   }
 }
 
@@ -259,28 +347,105 @@ header {
 }
 
 // ==========================================
-// LOWER GLASS SHELF
+// LOWER LED GLASS SHELF
 // ==========================================
 
 .shelf {
   position: absolute;
-
   left: 6%;
   right: 6%;
   top: 66%;
-
   height: 13px;
+  z-index: 3;
 
-  background: linear-gradient(
-    180deg,
-    rgba(190, 255, 235, 0.85),
-    rgba(70, 170, 148, 0.6) 60%,
-    rgba(40, 110, 95, 0.7)
-  );
+  background: linear-gradient(180deg, #effff9, #a9f5df 30%, #52b99b 65%, #286d5b);
 
-  border-bottom: 2px solid rgba(190, 255, 235, 0.35);
+  border-top: 1px solid rgba(255, 255, 255, 0.9);
 
-  box-shadow: 0 14px 18px -8px rgba(0, 0, 0, 0.6);
+  transform: perspective(400px) rotateX(-8deg);
+
+  // box-shadow:
+  //   0 0 8px rgba(127, 255, 218, 0.9),
+  //   0 0 22px rgba(127, 255, 218, 0.5),
+  //   0 0 45px rgba(127, 255, 218, 0.2),
+  //   0 5px 0 #347e6a,
+  //   0 10px 0 #1e493d,
+  //   0 16px 25px rgba(0, 0, 0, 0.55);
+
+  .support {
+    position: absolute;
+    top: calc(100% + 6px);
+
+    width: 11px;
+    height: 38px;
+
+    background: linear-gradient(
+      90deg,
+      #193a32 0%,
+      #397d69 18%,
+      #b5ffe8 42%,
+      #72d9bb 55%,
+      #285c4d 82%,
+      #17392f 100%
+    );
+
+    border-radius: 2px;
+
+    transform: perspective(300px) rotateY(-8deg);
+    transform-style: preserve-3d;
+
+    // box-shadow:
+    //   inset 1px 0 2px rgba(255, 255, 255, 0.55),
+    //   inset -2px 0 3px rgba(0, 0, 0, 0.35),
+    //   0 0 5px rgba(127, 255, 218, 0.5),
+    //   0 0 12px rgba(127, 255, 218, 0.25),
+    //   4px 6px 10px rgba(0, 0, 0, 0.45);
+
+    // Metallic side reflection
+    &::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 3px;
+      width: 2px;
+
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.9),
+        rgba(127, 255, 218, 0.3),
+        transparent
+      );
+
+      filter: blur(0.5px);
+    }
+
+    // Wall mounting plate
+    &::after {
+      content: '';
+      position: absolute;
+      left: -5px;
+      right: -5px;
+      bottom: -3px;
+      height: 6px;
+
+      background: linear-gradient(180deg, #a5f5df, #397d69 50%, #193a32);
+
+      border-radius: 2px;
+
+      box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.4),
+        0 0 7px rgba(127, 255, 218, 0.35);
+    }
+
+    &:first-child {
+      left: 12%;
+    }
+
+    &:last-child {
+      right: 12%;
+    }
+  }
 }
 
 // ==========================================
