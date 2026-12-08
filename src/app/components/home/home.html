@@ -1,0 +1,257 @@
+<div class="viewport" id="vp" #vp [class.mode-detail]="selectedIndex() !== null">
+  <!-- Header -->
+  <header>
+    <a class="brand" href="#" aria-label="Castello Footwear">
+      CASTELLO
+      <small>FOOTWEAR</small>
+    </a>
+
+    <button class="bag" type="button" aria-label="Shopping bag" (click)="openCart()">
+      BAG ({{ bagCount() }})
+    </button>
+  </header>
+
+  <!-- Products Slider -->
+  <div
+    class="track"
+    id="track"
+    #track
+    [style.transform]="selectedIndex() === null ? sliderTransform() : null"
+  >
+    @for (shoe of shoes; track shoe.id; let i = $index) {
+      <button
+        class="bay"
+        type="button"
+        [class.on]="selectedIndex() === i"
+        [attr.aria-label]="'Explore ' + shoe.n"
+        (click)="open(i)"
+      >
+        <div class="top"></div>
+        <div class="glow"></div>
+        <div class="shelf"></div>
+
+        <div class="shoe">
+          <img
+            [src]="selectedIndex() === i ? (selectedVariant()?.image ?? shoe.image) : shoe.image"
+            [alt]="shoe.n + ' sneaker'"
+            loading="lazy"
+            draggable="false"
+          />
+        </div>
+
+        <div class="name">
+          {{ shoe.n }}
+          <i>{{ (i + 1).toString().padStart(2, '0') }} / SERIE UNO</i>
+        </div>
+      </button>
+    }
+  </div>
+
+  <!-- Slider Navigation -->
+  @if (selectedIndex() === null && shoes.length > visibleCount()) {
+    <div class="slider-navigation">
+      <button
+        class="slider-arrow"
+        type="button"
+        aria-label="Previous products"
+        [disabled]="slideIndex() === 0"
+        (click)="previousSlide()"
+      >
+        <span>←</span>
+      </button>
+
+      <div class="slider-progress">
+        <span>{{ (slideIndex() + 1).toString().padStart(2, '0') }}</span>
+
+        <div class="progress-line">
+          <span [style.width.%]="((slideIndex() + visibleCount()) / shoes.length) * 100"></span>
+        </div>
+
+        <span>{{ shoes.length.toString().padStart(2, '0') }}</span>
+      </div>
+
+      <button
+        class="slider-arrow"
+        type="button"
+        aria-label="Next products"
+        [disabled]="slideIndex() === maxSlide()"
+        (click)="nextSlide()"
+      >
+        <span>→</span>
+      </button>
+    </div>
+  }
+
+  <!-- Hint -->
+  <p class="hint" id="hint">SELECT A SILHOUETTE TO EXPLORE</p>
+
+  <!-- Product Details -->
+  @if (selectedShoe(); as shoe) {
+    <section class="panel" id="panel" aria-live="polite">
+      <p class="series">CASTELLO / SERIE UNO</p>
+
+      <h1>{{ shoe.n }}</h1>
+
+      <p class="tone">
+        {{ selectedVariant()?.name ?? shoe.t }}
+      </p>
+
+      <p class="desc">{{ shoe.d }}</p>
+
+      <p class="price">${{ shoe.p }}</p>
+
+      <!-- Color Variants -->
+      <p class="lbl">SELECT COLOR</p>
+
+      <div class="variants">
+        @for (variant of shoe.variants; track variant.id) {
+          <button
+            class="variant-option"
+            type="button"
+            [class.active]="selectedVariantId() === variant.id"
+            [style.--swatch-color]="variant.colorCode"
+            [attr.aria-label]="variant.name"
+            [attr.aria-pressed]="selectedVariantId() === variant.id"
+            (click)="selectVariant(variant.id)"
+          >
+            <span class="variant-swatch"></span>
+            <span class="variant-name">{{ variant.name }}</span>
+          </button>
+        }
+      </div>
+
+      <!-- Sizes -->
+      <p class="lbl">SELECT SIZE</p>
+
+      <div class="sizes">
+        @for (size of sizes; track size) {
+          <button
+            type="button"
+            [disabled]="!selectedVariant()?.sizes?.includes(size)"
+            [class.unavailable]="!selectedVariant()?.sizes?.includes(size)"
+            [attr.aria-pressed]="selectedSize() === size"
+            (click)="selectSize(size)"
+          >
+            {{ size }}
+          </button>
+        }
+      </div>
+
+      <button class="btn main" type="button" [class.adding]="addingToCart()" (click)="addToBag()">
+        {{ addingToCart() ? '✓ ADDED TO BAG' : '+ ADD TO BAG' }}
+      </button>
+
+      <button class="btn" type="button" (click)="close()">← BACK TO SHOWROOM</button>
+    </section>
+  }
+
+  <!-- Cart Backdrop -->
+  <div class="cart-backdrop" [class.visible]="cartOpen()" (click)="closeCart()"></div>
+
+  <!-- Cart Drawer -->
+  <aside
+    class="cart-drawer"
+    [class.open]="cartOpen()"
+    [attr.aria-hidden]="!cartOpen()"
+    aria-label="Shopping bag"
+  >
+    <div class="cart-header">
+      <div>
+        <p class="cart-eyebrow">CASTELLO / YOUR SELECTION</p>
+        <h2>
+          YOUR BAG <span>({{ bagCount() }})</span>
+        </h2>
+      </div>
+
+      <button class="cart-close" type="button" aria-label="Close cart" (click)="closeCart()">
+        ×
+      </button>
+    </div>
+
+    @if (cartItems().length > 0) {
+      <div class="cart-content">
+        <div class="cart-items">
+          @for (item of cartItems(); track item.key) {
+            <article class="cart-item">
+              <div class="cart-image">
+                <img [src]="item.image" [alt]="item.productName" />
+              </div>
+
+              <div class="cart-info">
+                <div class="cart-product-heading">
+                  <h3>{{ item.productName }}</h3>
+
+                  <button
+                    type="button"
+                    class="cart-remove"
+                    aria-label="Remove item"
+                    (click)="removeFromCart(item.key)"
+                  >
+                    ×
+                  </button>
+                </div>
+
+                <p class="cart-color">
+                  <span [style.background]="item.colorCode"></span>
+                  {{ item.color }}
+                </p>
+
+                <p class="cart-size">SIZE: {{ item.size }}</p>
+
+                <div class="cart-item-bottom">
+                  <div class="quantity-control">
+                    <button
+                      type="button"
+                      aria-label="Decrease quantity"
+                      (click)="decreaseQuantity(item.key)"
+                    >
+                      −
+                    </button>
+
+                    <span>{{ item.quantity }}</span>
+
+                    <button
+                      type="button"
+                      aria-label="Increase quantity"
+                      (click)="increaseQuantity(item.key)"
+                    >
+                      +
+                    </button>
+                  </div>
+
+                  <strong>${{ item.price * item.quantity }}</strong>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+
+        <div class="cart-footer">
+          <div class="cart-subtotal">
+            <span>SUBTOTAL</span>
+            <strong>${{ cartSubtotal() }}</strong>
+          </div>
+
+          <p class="cart-note">Shipping and taxes calculated at checkout.</p>
+
+          <button class="checkout-btn" type="button" (click)="checkout()">
+            CONTINUE TO CHECKOUT
+            <span>→</span>
+          </button>
+
+          <button class="continue-shopping" type="button" (click)="closeCart()">
+            CONTINUE SHOPPING
+          </button>
+        </div>
+      </div>
+    } @else {
+      <div class="cart-empty">
+        <div class="empty-icon">✳</div>
+        <h3>YOUR BAG IS EMPTY</h3>
+        <p>Discover your next favorite silhouette.</p>
+
+        <button type="button" (click)="closeCart()">EXPLORE COLLECTION</button>
+      </div>
+    }
+  </aside>
+</div>
