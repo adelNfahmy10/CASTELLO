@@ -1,4 +1,3 @@
-
 :root {
   --bg: #1a1b1c;
   --ink: #f1ece4;
@@ -34,7 +33,6 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--body);
-  overflow: hidden;
 }
 
 button {
@@ -327,7 +325,7 @@ header {
 
   left: 0;
   right: 0;
-  top: 25%;
+  top: 28%;
 
   height: 48%;
 
@@ -353,7 +351,7 @@ header {
   position: absolute;
   left: 6%;
   right: 6%;
-  top: 66%;
+  top: 64%;
   height: 13px;
   z-index: 3;
 
@@ -372,6 +370,8 @@ header {
   //   0 16px 25px rgba(0, 0, 0, 0.55);
 
   .support {
+    display: none;
+
     position: absolute;
     top: calc(100% + 6px);
 
@@ -725,7 +725,7 @@ h1 {
   letter-spacing: 0.2em;
 
   color: var(--mute);
-  margin-bottom: 9px;
+  margin-bottom: 5px;
 }
 
 // ==========================================
@@ -1701,5 +1701,385 @@ button:focus-visible {
   .checkout-btn span {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+}
+/* ==========================================
+   CASTELLO — PRODUCT REVEAL
+========================================== */
+
+.shoe {
+  perspective: 1200px;
+
+  img {
+    opacity: 1;
+    transform: none;
+    transform-origin: center;
+    backface-visibility: hidden;
+    will-change: transform, opacity;
+
+    animation: productReveal 1.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+
+    transition:
+      transform 800ms cubic-bezier(0.16, 1, 0.3, 1),
+      filter 800ms ease;
+  }
+}
+
+@for $i from 1 through 20 {
+  .bay:nth-child(#{$i}) .shoe img {
+    animation-delay: #{($i - 1) * 90}ms;
+  }
+}
+
+@keyframes productReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 65px, -100px) scale(0.72) rotateY(-22deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: translate3d(0, -8px, 20px) scale(1.035) rotateY(5deg);
+  }
+
+  78% {
+    transform: translate3d(0, 2px, 0) scale(0.99) rotateY(-2deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ==========================================
+   CASTELLO — 3D IMAGE HOVER
+========================================== */
+
+// .bay {
+//   .shoe {
+//     perspective: 1600px;
+
+//     img {
+//       transform: translate3d(0, 0, 0) scale(1);
+//       transform-origin: center center;
+
+//       transition:
+//         transform 900ms cubic-bezier(0.16, 1, 0.3, 1),
+//         filter 900ms ease;
+//     }
+//   }
+
+//   &:hover .shoe img {
+//     transform: perspective(1600px) translate3d(0, -8px, 18px) rotateX(5deg) rotateY(-6deg)
+//       scale(1.045);
+
+//     filter: drop-shadow(0 18px 15px rgba(0, 0, 0, 0.28));
+//   }
+// }
+
+// @media (hover: none), (prefers-reduced-motion: reduce) {
+//   .bay:hover .shoe img {
+//     transform: none;
+//     filter: none;
+//   }
+// }
+
+/* ==========================================
+   CASTELLO — VARIANT IMAGE GALLERY
+========================================== */
+/* ==========================================
+   CASTELLO — IMAGE CAROUSEL
+========================================== */
+
+.gallery-carousel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 12px 0 20px;
+
+  .gallery-arrow {
+    position: absolute;
+    z-index: 2;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 30px;
+    height: 30px;
+
+    border: 1px solid rgba(128, 128, 128, 0.4);
+    border-radius: 50%;
+
+    background: rgba(20, 20, 20, 0.85);
+    color: #fff;
+
+    cursor: pointer;
+    transition: all 250ms ease;
+
+    &:hover {
+      background: #fff;
+      color: #111;
+      border-color: #fff;
+      transform: scale(1.08);
+    }
+
+    i {
+      font-size: 11px;
+    }
+
+    &.prev {
+      left: 5px;
+    }
+
+    &.next {
+      right: 5px;
+    }
+  }
+}
+
+.shoe-gallery {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+
+  padding: 0 42px;
+
+  overflow-x: auto;
+  overflow-y: hidden;
+
+  scroll-behavior: smooth;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  .gallery-thumb {
+    position: relative;
+
+    flex: 0 0 68px;
+    width: 68px;
+    height: 68px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 5px;
+
+    border: 1px solid rgba(128, 128, 128, 0.817);
+    border-radius: 8px;
+
+    background: transparent;
+
+    cursor: pointer;
+    overflow: hidden;
+
+    scroll-snap-align: center;
+
+    transition:
+      border-color 250ms ease,
+      transform 250ms ease,
+      opacity 250ms ease,
+      box-shadow 250ms ease;
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+
+      pointer-events: none;
+      user-select: none;
+    }
+
+    &:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 255, 255, 0.817);
+    }
+
+    &.active {
+      border-color: rgba(255, 255, 255, 0.817);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.1);
+    }
+  }
+}
+
+.shoe-gallery {
+  cursor: grab;
+  user-select: none;
+
+  &.dragging {
+    cursor: grabbing;
+    scroll-behavior: auto;
+    scroll-snap-type: none;
+  }
+
+  .gallery-thumb {
+    user-select: none;
+
+    img {
+      pointer-events: none;
+      -webkit-user-drag: none;
+    }
+  }
+}
+@media (max-width: 760px) {
+  .gallery-carousel {
+    margin: 10px 0 16px;
+
+    .gallery-arrow {
+      width: 26px;
+      height: 26px;
+    }
+  }
+
+  .shoe-gallery {
+    gap: 8px;
+    padding-inline: 35px;
+
+    .gallery-thumb {
+      flex-basis: 58px;
+      width: 58px;
+      height: 58px;
+    }
+  }
+}
+
+/* ==========================================
+   CASTELLO — PRODUCTS STATES
+========================================== */
+
+.products-state {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 22px;
+  width: 100%;
+  min-height: 400px;
+
+  padding: 40px 20px;
+
+  text-align: center;
+  color: #fff;
+
+  z-index: 5;
+
+  p {
+    margin: 0;
+
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    line-height: 1.8;
+
+    color: rgba(255, 255, 255, 0.65);
+  }
+
+  .loading-spinner {
+    position: relative;
+
+    display: block;
+    width: 38px;
+    height: 38px;
+
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-top-color: #fff;
+    border-radius: 50%;
+
+    animation: castello-spin 1s cubic-bezier(0.6, 0.2, 0.4, 0.8) infinite;
+
+    &::after {
+      content: '';
+
+      position: absolute;
+      inset: 5px;
+
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom-color: rgba(255, 255, 255, 0.6);
+      border-radius: 50%;
+
+      animation: castello-spin 1.5s linear infinite reverse;
+    }
+  }
+
+  &:has(.loading-spinner) {
+    p {
+      animation: loading-pulse 1.8s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes castello-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loading-pulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Empty State */
+.products-state:not(:has(.loading-spinner)) {
+  gap: 16px;
+
+  p {
+    position: relative;
+    padding-top: 28px;
+
+    &::before {
+      content: '';
+
+      position: absolute;
+      top: 0;
+      left: 50%;
+
+      width: 34px;
+      height: 1px;
+
+      background: rgba(255, 255, 255, 0.55);
+      transform: translateX(-50%);
+    }
+  }
+}
+
+@media (max-width: 760px) {
+  .products-state {
+    min-height: 300px;
+    gap: 18px;
+
+    p {
+      font-size: 9px;
+      letter-spacing: 2px;
+    }
+
+    .loading-spinner {
+      width: 32px;
+      height: 32px;
+    }
   }
 }

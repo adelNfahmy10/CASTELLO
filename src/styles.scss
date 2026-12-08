@@ -30,7 +30,6 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--body);
-  overflow: hidden;
   padding-top: env(safe-area-inset-top, 0px);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }

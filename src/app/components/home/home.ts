@@ -4,6 +4,7 @@ import {
   HostListener,
   Inject,
   OnDestroy,
+  OnInit,
   PLATFORM_ID,
   ViewChild,
   ViewEncapsulation,
@@ -13,41 +14,9 @@ import {
 
 import { isPlatformBrowser } from '@angular/common';
 import { ToastrService } from 'ngx-toastr';
-
-// ==========================================
-// INTERFACES
-// ==========================================
-
-interface ShoeVariant {
-  id: string;
-  name: string;
-  colorCode: string;
-  image: string;
-  sizes: string[];
-}
-
-interface Shoe {
-  id: string;
-  n: string;
-  t: string;
-  p: number;
-  d: string;
-  image: string;
-  variants: ShoeVariant[];
-}
-
-interface CartItem {
-  key: string;
-  productId: string;
-  variantId: string;
-  productName: string;
-  color: string;
-  colorCode: string;
-  size: string;
-  price: number;
-  image: string;
-  quantity: number;
-}
+import { Subscription } from 'rxjs';
+import { CartItem, Shoe } from '../../../../public/core/models/shoe.model';
+import { Product } from '../../../../public/core/services/product/product';
 
 // ==========================================
 // COMPONENT
@@ -61,113 +30,24 @@ interface CartItem {
   styleUrl: './home.scss',
   encapsulation: ViewEncapsulation.None,
 })
-export class Home implements OnDestroy {
+export class Home implements OnInit, OnDestroy {
   @ViewChild('vp') vpRef!: ElementRef<HTMLElement>;
   @ViewChild('track') trackRef!: ElementRef<HTMLElement>;
 
   private readonly isBrowser: boolean;
 
-  // ==========================================
-  // VARIANTS
-  // ==========================================
-
-  private createVariants(): ShoeVariant[] {
-    return [
-      {
-        id: 'terracotta',
-        name: 'Terracotta',
-        colorCode: '#bd704d',
-        image: 'assets/images/products/shoes-1.webp',
-        sizes: ['7', '7.5', '8', '8.5', '9', '10', '11'],
-      },
-      {
-        id: 'cream',
-        name: 'Cream',
-        colorCode: '#ded2b9',
-        image: 'assets/images/products/shoes-2.png',
-        sizes: ['7', '8', '8.5', '9', '9.5', '10', '12'],
-      },
-      {
-        id: 'graphite',
-        name: 'Graphite',
-        colorCode: '#45484b',
-        image: 'assets/images/products/shoes-1.webp',
-        sizes: ['7.5', '8', '9', '9.5', '10', '10.5', '11'],
-      },
-    ];
-  }
+  private productsSubscription?: Subscription;
 
   // ==========================================
   // PRODUCTS
   // ==========================================
 
-  readonly shoes: Shoe[] = [
-    {
-      id: 'terracotta-01',
-      n: 'TERRACOTTA 01',
-      t: 'Burnt orange & cream',
-      p: 175,
-      d: 'Heat-treated nubuck over a sculpted midsole. Built for the long way round: a warm, lived-in silhouette that wears in, never out.',
-      image: 'assets/images/products/shoes-1.webp',
-      variants: this.createVariants(),
-    },
-    {
-      id: 'lagoon-02',
-      n: 'LAGOON 02',
-      t: 'Cobalt & white',
-      p: 185,
-      d: 'Breathable engineered mesh with a bold cobalt finish. A light, springy platform that keeps the pace from the first block to the last.',
-      image: 'assets/images/products/shoes-1.webp',
-      variants: this.createVariants(),
-    },
-    {
-      id: 'basalto-03',
-      n: 'BASALTO 03',
-      t: 'Graphite & silver',
-      p: 195,
-      d: 'Layered technical panels in graphite with reflective silver trim. Structured at the heel, quiet in the city, sharp after dark.',
-      image: 'assets/images/products/shoes-1.webp',
-      variants: this.createVariants(),
-    },
-    {
-      id: 'terracotta-04',
-      n: 'TERRACOTTA 04',
-      t: 'Burnt orange & cream',
-      p: 175,
-      d: 'A refined everyday silhouette with premium materials and a sculpted, comfortable midsole.',
-      image: 'assets/images/products/shoes-1.webp',
-      variants: this.createVariants(),
-    },
-    {
-      id: 'lagoon-05',
-      n: 'LAGOON 05',
-      t: 'Cobalt & white',
-      p: 185,
-      d: 'Lightweight engineered mesh with a confident color profile and a flexible everyday construction.',
-      image: 'assets/images/products/shoes-1.webp',
-      variants: this.createVariants(),
-    },
-    {
-      id: 'basalto-06',
-      n: 'BASALTO 06',
-      t: 'Graphite & silver',
-      p: 195,
-      d: 'Technical layered construction with a minimal graphite finish and subtle reflective details.',
-      image: 'assets/images/products/shoes-1.webp',
-      variants: this.createVariants(),
-    },
-    {
-      id: 'basalto-07',
-      n: 'BASALTO 07',
-      t: 'Graphite & silver',
-      p: 195,
-      d: 'Technical layered construction with a minimal graphite finish and subtle reflective details.',
-      image: 'assets/images/products/shoes-1.webp',
-      variants: this.createVariants(),
-    },
-  ];
+  readonly shoes: Shoe[] = [];
 
-  readonly sizes = ['7', '7.5', '8', '8.5', '9', '9.5', '10', '10.5', '11', '12'];
+  readonly productsLoaded = signal(false);
+  readonly loadingProducts = signal(true);
+
+  private readonly productsVersion = signal(0);
 
   // ==========================================
   // SLIDER STATE
@@ -176,9 +56,19 @@ export class Home implements OnDestroy {
   readonly visibleCount = signal(3);
   readonly slideIndex = signal(0);
 
-  readonly maxSlide = computed(() => Math.max(0, this.shoes.length - this.visibleCount()));
+  readonly maxSlide = computed(() => {
+    this.productsVersion();
+
+    return Math.max(0, this.shoes.length - this.visibleCount());
+  });
 
   readonly sliderTransform = computed(() => {
+    this.productsVersion();
+
+    if (!this.shoes.length) {
+      return 'translate3d(0, 0, 0)';
+    }
+
     const slideWidth = 100 / this.shoes.length;
 
     return `translate3d(-${this.slideIndex() * slideWidth}%, 0, 0)`;
@@ -192,7 +82,12 @@ export class Home implements OnDestroy {
   readonly selectedSize = signal<string | null>(null);
   readonly selectedVariantId = signal<string | null>(null);
 
+  // Currently displayed image from selected variant
+  readonly selectedImage = signal<string | null>(null);
+
   readonly selectedShoe = computed(() => {
+    this.productsVersion();
+
     const index = this.selectedIndex();
 
     return index === null ? null : this.shoes[index];
@@ -206,6 +101,11 @@ export class Home implements OnDestroy {
       shoe?.variants[0] ??
       null
     );
+  });
+
+  // Available sizes for the selected color
+  readonly availableSizes = computed(() => {
+    return this.selectedVariant()?.sizes ?? [];
   });
 
   // ==========================================
@@ -239,12 +139,86 @@ export class Home implements OnDestroy {
   constructor(
     @Inject(PLATFORM_ID) platformId: object,
     private readonly toastr: ToastrService,
+    private readonly productService: Product,
   ) {
     this.isBrowser = isPlatformBrowser(platformId);
 
     if (this.isBrowser) {
       this.visibleCount.set(window.innerWidth <= 760 ? 1 : 3);
     }
+  }
+
+  // ==========================================
+  // INIT
+  // ==========================================
+
+  ngOnInit(): void {
+    this.loadProducts();
+  }
+
+  // ==========================================
+  // LOAD PRODUCTS FROM FIRESTORE
+  // ==========================================
+
+  private loadProducts(): void {
+    this.loadingProducts.set(true);
+
+    this.productsSubscription = this.productService.getProducts().subscribe({
+      next: (products) => {
+        const normalizedProducts: Shoe[] = products.map((shoe) => ({
+          ...shoe,
+
+          image: shoe.image || shoe.variants?.[0]?.image || '',
+
+          variants: (shoe.variants ?? []).map((variant) => {
+            const images = [...new Set((variant.images ?? []).filter(Boolean))];
+
+            const image = variant.image || images[0] || shoe.image || '';
+
+            return {
+              ...variant,
+              image,
+              images: images.length ? images : image ? [image] : [],
+              sizes: (variant.sizes ?? []).map(String),
+            };
+          }),
+        }));
+
+        this.shoes.splice(0, this.shoes.length, ...normalizedProducts);
+
+        this.productsVersion.update((version) => version + 1);
+
+        this.slideIndex.update((index) => Math.min(index, this.maxSlide()));
+
+        const currentIndex = this.selectedIndex();
+
+        if (currentIndex !== null && !this.shoes[currentIndex]) {
+          this.close();
+        }
+
+        this.productsLoaded.set(true);
+        this.loadingProducts.set(false);
+
+        this.updateSliderPosition();
+
+        console.log('CASTELLO PRODUCTS:', this.shoes);
+      },
+
+      error: (error: any) => {
+        console.group('CASTELLO - LOAD PRODUCTS ERROR');
+
+        console.log('Error code:', error?.code);
+        console.log('Error message:', error?.message);
+        console.log('Full error:', error);
+
+        console.groupEnd();
+
+        this.loadingProducts.set(false);
+        this.productsLoaded.set(true);
+
+        this.showToast(error?.message || 'Failed to load products.', 'error');
+      },
+    });
   }
 
   // ==========================================
@@ -286,9 +260,14 @@ export class Home implements OnDestroy {
 
     if (!shoe) return;
 
+    const firstVariant = shoe.variants[0];
+
     this.selectedIndex.set(index);
     this.selectedSize.set(null);
-    this.selectedVariantId.set(shoe.variants[0]?.id ?? null);
+
+    this.selectedVariantId.set(firstVariant?.id ?? null);
+
+    this.selectedImage.set(firstVariant?.images?.[0] || firstVariant?.image || shoe.image || null);
 
     this.cancelOpenFrame();
 
@@ -309,6 +288,7 @@ export class Home implements OnDestroy {
     const track = this.trackRef?.nativeElement;
     const bays = track?.querySelectorAll<HTMLElement>('.bay');
     const bay = bays?.[index];
+
     const img = bay?.querySelector<HTMLImageElement>('.shoe img');
 
     if (!bay || !img) return;
@@ -337,12 +317,17 @@ export class Home implements OnDestroy {
   // ==========================================
 
   selectVariant(variantId: string): void {
-    const variant = this.selectedShoe()?.variants.find((item) => item.id === variantId);
+    const shoe = this.selectedShoe();
+
+    const variant = shoe?.variants.find((item) => item.id === variantId);
 
     if (!variant) return;
 
     this.selectedVariantId.set(variantId);
     this.selectedSize.set(null);
+
+    // Show the first image of the newly selected variant
+    this.selectedImage.set(variant.images?.[0] || variant.image || shoe?.image || null);
 
     const index = this.selectedIndex();
 
@@ -358,13 +343,36 @@ export class Home implements OnDestroy {
   }
 
   // ==========================================
+  // SELECT GALLERY IMAGE
+  // ==========================================
+
+  selectImage(image: string): void {
+    if (!image) return;
+
+    const variant = this.selectedVariant();
+
+    // Only allow images belonging to the selected variant
+    if (!variant?.images?.includes(image)) return;
+
+    this.selectedImage.set(image);
+
+    const index = this.selectedIndex();
+
+    if (index === null || !this.isBrowser) return;
+
+    this.cancelOpenFrame();
+
+    this.openFrame = window.requestAnimationFrame(() => {
+      this.frame(index);
+    });
+  }
+
+  // ==========================================
   // SELECT SIZE
   // ==========================================
 
   selectSize(size: string): void {
-    const variant = this.selectedVariant();
-
-    if (!variant?.sizes.includes(size)) return;
+    if (!this.availableSizes().includes(size)) return;
 
     this.selectedSize.set(size);
   }
@@ -377,6 +385,7 @@ export class Home implements OnDestroy {
     this.selectedIndex.set(null);
     this.selectedSize.set(null);
     this.selectedVariantId.set(null);
+    this.selectedImage.set(null);
 
     this.cancelOpenFrame();
 
@@ -402,11 +411,13 @@ export class Home implements OnDestroy {
 
     if (!size) {
       this.showToast('Please select a size first.', 'error');
+
       return;
     }
 
     if (!variant.sizes.includes(size)) {
       this.showToast('This size is not available.', 'error');
+
       return;
     }
 
@@ -437,7 +448,7 @@ export class Home implements OnDestroy {
           colorCode: variant.colorCode,
           size,
           price: shoe.p,
-          image: variant.image,
+          image: this.selectedImage() || variant.image || shoe.image,
           quantity: 1,
         },
       ];
@@ -520,6 +531,7 @@ export class Home implements OnDestroy {
   checkout(): void {
     if (!this.cartItems().length) {
       this.showToast('Your bag is empty.', 'error');
+
       return;
     }
 
@@ -587,6 +599,7 @@ export class Home implements OnDestroy {
     const isMobile = W <= 760;
 
     const cx = bay.offsetLeft + bay.offsetWidth * 0.5;
+
     const cy = bay.offsetTop + bay.offsetHeight * 0.66 - shoe.offsetHeight * 0.5;
 
     const targetWidth = isMobile ? W * 0.8 : W * 0.5;
@@ -678,6 +691,8 @@ export class Home implements OnDestroy {
   // ==========================================
 
   ngOnDestroy(): void {
+    this.productsSubscription?.unsubscribe();
+
     if (this.isBrowser) {
       if (this.resizeFrame !== undefined) {
         window.cancelAnimationFrame(this.resizeFrame);
@@ -689,5 +704,53 @@ export class Home implements OnDestroy {
     if (this.addingTimer !== undefined) {
       clearTimeout(this.addingTimer);
     }
+  }
+  @ViewChild('galleryTrack')
+  galleryTrack?: ElementRef<HTMLDivElement>;
+
+  scrollGallery(direction: 'left' | 'right'): void {
+    const element = this.galleryTrack?.nativeElement;
+
+    if (!element) return;
+
+    element.scrollBy({
+      left: direction === 'right' ? 220 : -220,
+      behavior: 'smooth',
+    });
+  }
+
+  private isGalleryDragging = false;
+  private galleryStartX = 0;
+  private galleryScrollLeft = 0;
+
+  startGalleryDrag(event: MouseEvent): void {
+    const element = this.galleryTrack?.nativeElement;
+
+    if (!element || event.button !== 0) return;
+
+    this.isGalleryDragging = true;
+    this.galleryStartX = event.clientX;
+    this.galleryScrollLeft = element.scrollLeft;
+
+    element.classList.add('dragging');
+  }
+
+  moveGalleryDrag(event: MouseEvent): void {
+    if (!this.isGalleryDragging) return;
+
+    const element = this.galleryTrack?.nativeElement;
+
+    if (!element) return;
+
+    event.preventDefault();
+
+    const distance = event.clientX - this.galleryStartX;
+
+    element.scrollLeft = this.galleryScrollLeft - distance;
+  }
+
+  endGalleryDrag(): void {
+    this.isGalleryDragging = false;
+    this.galleryTrack?.nativeElement.classList.remove('dragging');
   }
 }

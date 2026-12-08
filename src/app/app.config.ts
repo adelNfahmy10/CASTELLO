@@ -9,7 +9,12 @@ import { provideClientHydration, withEventReplay } from '@angular/platform-brows
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { provideToastr } from 'ngx-toastr';
 
+import { provideFirebaseApp, initializeApp } from '@angular/fire/app';
+import { provideFirestore, getFirestore } from '@angular/fire/firestore';
+
 import { routes } from './app.routes';
+import { environment } from '../../public/core/environment';
+import { provideHttpClient } from '@angular/common/http';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -36,5 +41,10 @@ export const appConfig: ApplicationConfig = {
       easing: 'ease-in-out',
       easeTime: 300,
     }),
+
+    provideFirebaseApp(() => initializeApp(environment.firebase)),
+    provideFirestore(() => getFirestore()),
+
+    provideHttpClient(),
   ],
 };
