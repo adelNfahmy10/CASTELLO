@@ -9,6 +9,7 @@ import {
   ViewChild,
   ViewEncapsulation,
   computed,
+  inject,
   signal,
 } from '@angular/core';
 
@@ -153,9 +154,10 @@ export class Home implements OnInit, OnDestroy {
   // ==========================================
 
   ngOnInit(): void {
+    if (!this.isBrowser) return;
+
     this.loadProducts();
   }
-
   // ==========================================
   // LOAD PRODUCTS FROM FIRESTORE
   // ==========================================
