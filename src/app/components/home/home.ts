@@ -14,10 +14,14 @@ import {
 } from '@angular/core';
 
 import { isPlatformBrowser } from '@angular/common';
+import { Router } from '@angular/router';
+
 import { ToastrService } from 'ngx-toastr';
 import { Subscription } from 'rxjs';
-import { CartItem, Shoe } from '../../../../public/core/models/shoe.model';
+
+import { Shoe } from '../../../../public/core/models/shoe.model';
 import { Product } from '../../../../public/core/services/product/product';
+import { Cart } from '../../../../public/core/services/cart/cart';
 
 // ==========================================
 // COMPONENT
@@ -34,8 +38,12 @@ import { Product } from '../../../../public/core/services/product/product';
 export class Home implements OnInit, OnDestroy {
   @ViewChild('vp') vpRef!: ElementRef<HTMLElement>;
   @ViewChild('track') trackRef!: ElementRef<HTMLElement>;
+  @ViewChild('galleryTrack') galleryTrack?: ElementRef<HTMLDivElement>;
 
   private readonly isBrowser: boolean;
+
+  private readonly cartService = inject(Cart);
+  private readonly router = inject(Router);
 
   private productsSubscription?: Subscription;
 
@@ -83,7 +91,6 @@ export class Home implements OnInit, OnDestroy {
   readonly selectedSize = signal<string | null>(null);
   readonly selectedVariantId = signal<string | null>(null);
 
-  // Currently displayed image from selected variant
   readonly selectedImage = signal<string | null>(null);
 
   readonly selectedShoe = computed(() => {
@@ -104,7 +111,8 @@ export class Home implements OnInit, OnDestroy {
     );
   });
 
-  // Available sizes for the selected color
+  // Available sizes for selected color
+
   readonly availableSizes = computed(() => {
     return this.selectedVariant()?.sizes ?? [];
   });
@@ -113,25 +121,36 @@ export class Home implements OnInit, OnDestroy {
   // CART STATE
   // ==========================================
 
-  readonly cartItems = signal<CartItem[]>([]);
+  // Cart is now managed by Cart Service
+
+  readonly cartItems = this.cartService.items;
+
   readonly cartOpen = signal(false);
   readonly addingToCart = signal(false);
 
-  readonly bagCount = computed(() =>
-    this.cartItems().reduce((total, item) => total + item.quantity, 0),
-  );
+  readonly bagCount = this.cartService.count;
 
-  readonly cartSubtotal = computed(() =>
-    this.cartItems().reduce((total, item) => total + item.price * item.quantity, 0),
-  );
+  readonly cartSubtotal = this.cartService.subtotal;
 
   // ==========================================
   // TIMERS / ANIMATION FRAMES
   // ==========================================
 
   private addingTimer?: ReturnType<typeof setTimeout>;
+
   private resizeFrame?: number;
+
   private openFrame?: number;
+
+  // ==========================================
+  // GALLERY DRAG STATE
+  // ==========================================
+
+  private isGalleryDragging = false;
+
+  private galleryStartX = 0;
+
+  private galleryScrollLeft = 0;
 
   // ==========================================
   // CONSTRUCTOR
@@ -158,6 +177,7 @@ export class Home implements OnInit, OnDestroy {
 
     this.loadProducts();
   }
+
   // ==========================================
   // LOAD PRODUCTS FROM FIRESTORE
   // ==========================================
@@ -199,15 +219,16 @@ export class Home implements OnInit, OnDestroy {
         }
 
         this.productsLoaded.set(true);
+
         this.loadingProducts.set(false);
 
         this.updateSliderPosition();
 
-        console.log('CASTELLO PRODUCTS:', this.shoes);
+        console.log('STORE PRODUCTS:', this.shoes);
       },
 
       error: (error: any) => {
-        console.group('CASTELLO - LOAD PRODUCTS ERROR');
+        console.group('STORE - LOAD PRODUCTS ERROR');
 
         console.log('Error code:', error?.code);
         console.log('Error message:', error?.message);
@@ -216,6 +237,7 @@ export class Home implements OnInit, OnDestroy {
         console.groupEnd();
 
         this.loadingProducts.set(false);
+
         this.productsLoaded.set(true);
 
         this.showToast(error?.message || 'Failed to load products.', 'error');
@@ -265,6 +287,7 @@ export class Home implements OnInit, OnDestroy {
     const firstVariant = shoe.variants[0];
 
     this.selectedIndex.set(index);
+
     this.selectedSize.set(null);
 
     this.selectedVariantId.set(firstVariant?.id ?? null);
@@ -288,7 +311,9 @@ export class Home implements OnInit, OnDestroy {
     }
 
     const track = this.trackRef?.nativeElement;
+
     const bays = track?.querySelectorAll<HTMLElement>('.bay');
+
     const bay = bays?.[index];
 
     const img = bay?.querySelector<HTMLImageElement>('.shoe img');
@@ -326,9 +351,9 @@ export class Home implements OnInit, OnDestroy {
     if (!variant) return;
 
     this.selectedVariantId.set(variantId);
+
     this.selectedSize.set(null);
 
-    // Show the first image of the newly selected variant
     this.selectedImage.set(variant.images?.[0] || variant.image || shoe?.image || null);
 
     const index = this.selectedIndex();
@@ -353,7 +378,6 @@ export class Home implements OnInit, OnDestroy {
 
     const variant = this.selectedVariant();
 
-    // Only allow images belonging to the selected variant
     if (!variant?.images?.includes(image)) return;
 
     this.selectedImage.set(image);
@@ -385,8 +409,11 @@ export class Home implements OnInit, OnDestroy {
 
   close(): void {
     this.selectedIndex.set(null);
+
     this.selectedSize.set(null);
+
     this.selectedVariantId.set(null);
+
     this.selectedImage.set(null);
 
     this.cancelOpenFrame();
@@ -406,7 +433,9 @@ export class Home implements OnInit, OnDestroy {
 
   addToBag(): void {
     const shoe = this.selectedShoe();
+
     const variant = this.selectedVariant();
+
     const size = this.selectedSize();
 
     if (!shoe || !variant) return;
@@ -425,36 +454,31 @@ export class Home implements OnInit, OnDestroy {
 
     const key = `${shoe.id}_${variant.id}_${size}`;
 
-    this.cartItems.update((items) => {
-      const existing = items.find((item) => item.key === key);
+    const cartItem = {
+      key,
 
-      if (existing) {
-        return items.map((item) =>
-          item.key === key
-            ? {
-                ...item,
-                quantity: item.quantity + 1,
-              }
-            : item,
-        );
-      }
+      productId: shoe.id,
 
-      return [
-        ...items,
-        {
-          key,
-          productId: shoe.id,
-          variantId: variant.id,
-          productName: shoe.n,
-          color: variant.name,
-          colorCode: variant.colorCode,
-          size,
-          price: shoe.p,
-          image: this.selectedImage() || variant.image || shoe.image,
-          quantity: 1,
-        },
-      ];
-    });
+      variantId: variant.id,
+
+      productName: shoe.n,
+
+      color: variant.name,
+
+      colorCode: variant.colorCode,
+
+      size,
+
+      price: shoe.p,
+
+      image: this.selectedImage() || variant.image || shoe.image,
+
+      quantity: 1,
+    };
+
+    // Save item through Cart Service
+
+    this.cartService.addItem(cartItem);
 
     this.addingToCart.set(true);
 
@@ -467,6 +491,7 @@ export class Home implements OnInit, OnDestroy {
 
       this.addingTimer = setTimeout(() => {
         this.addingToCart.set(false);
+
         this.addingTimer = undefined;
       }, 650);
     }
@@ -487,41 +512,21 @@ export class Home implements OnInit, OnDestroy {
   }
 
   increaseQuantity(key: string): void {
-    this.cartItems.update((items) =>
-      items.map((item) =>
-        item.key === key
-          ? {
-              ...item,
-              quantity: item.quantity + 1,
-            }
-          : item,
-      ),
-    );
+    this.cartService.increaseQuantity(key);
   }
 
   decreaseQuantity(key: string): void {
-    this.cartItems.update((items) =>
-      items
-        .map((item) =>
-          item.key === key
-            ? {
-                ...item,
-                quantity: item.quantity - 1,
-              }
-            : item,
-        )
-        .filter((item) => item.quantity > 0),
-    );
+    this.cartService.decreaseQuantity(key);
   }
 
   removeFromCart(key: string): void {
-    this.cartItems.update((items) => items.filter((item) => item.key !== key));
+    this.cartService.removeItem(key);
 
     this.showToast('Product removed from your bag.', 'success');
   }
 
   clearCart(): void {
-    this.cartItems.set([]);
+    this.cartService.clear();
 
     this.showToast('Your bag has been cleared.', 'success');
   }
@@ -531,13 +536,15 @@ export class Home implements OnInit, OnDestroy {
   // ==========================================
 
   checkout(): void {
-    if (!this.cartItems().length) {
+    if (this.cartService.isEmpty()) {
       this.showToast('Your bag is empty.', 'error');
 
       return;
     }
 
-    this.showToast('Checkout will be available soon.', 'info');
+    this.closeCart();
+
+    this.router.navigate(['/checkout']);
   }
 
   // ==========================================
@@ -557,15 +564,15 @@ export class Home implements OnInit, OnDestroy {
 
     switch (type) {
       case 'success':
-        this.toastr.success(message, 'CASTELLO', options);
+        this.toastr.success(message, 'STORE', options);
         break;
 
       case 'error':
-        this.toastr.error(message, 'CASTELLO', options);
+        this.toastr.error(message, 'STORE', options);
         break;
 
       case 'info':
-        this.toastr.info(message, 'CASTELLO', options);
+        this.toastr.info(message, 'STORE', options);
         break;
     }
   }
@@ -580,11 +587,13 @@ export class Home implements OnInit, OnDestroy {
     }
 
     const vp = this.vpRef?.nativeElement;
+
     const track = this.trackRef?.nativeElement;
 
     if (!vp || !track) return;
 
     const bays = track.querySelectorAll<HTMLElement>('.bay');
+
     const bay = bays[index];
 
     if (!bay) return;
@@ -596,6 +605,7 @@ export class Home implements OnInit, OnDestroy {
     }
 
     const W = vp.clientWidth;
+
     const H = vp.clientHeight;
 
     const isMobile = W <= 760;
@@ -623,11 +633,13 @@ export class Home implements OnInit, OnDestroy {
   onKeyDown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && this.cartOpen()) {
       this.closeCart();
+
       return;
     }
 
     if (event.key === 'Escape' && this.selectedIndex() !== null) {
       this.close();
+
       return;
     }
 
@@ -684,31 +696,14 @@ export class Home implements OnInit, OnDestroy {
   private cancelOpenFrame(): void {
     if (this.isBrowser && this.openFrame !== undefined) {
       window.cancelAnimationFrame(this.openFrame);
+
       this.openFrame = undefined;
     }
   }
 
   // ==========================================
-  // DESTROY
+  // GALLERY SCROLL
   // ==========================================
-
-  ngOnDestroy(): void {
-    this.productsSubscription?.unsubscribe();
-
-    if (this.isBrowser) {
-      if (this.resizeFrame !== undefined) {
-        window.cancelAnimationFrame(this.resizeFrame);
-      }
-
-      this.cancelOpenFrame();
-    }
-
-    if (this.addingTimer !== undefined) {
-      clearTimeout(this.addingTimer);
-    }
-  }
-  @ViewChild('galleryTrack')
-  galleryTrack?: ElementRef<HTMLDivElement>;
 
   scrollGallery(direction: 'left' | 'right'): void {
     const element = this.galleryTrack?.nativeElement;
@@ -721,9 +716,9 @@ export class Home implements OnInit, OnDestroy {
     });
   }
 
-  private isGalleryDragging = false;
-  private galleryStartX = 0;
-  private galleryScrollLeft = 0;
+  // ==========================================
+  // GALLERY DRAG
+  // ==========================================
 
   startGalleryDrag(event: MouseEvent): void {
     const element = this.galleryTrack?.nativeElement;
@@ -731,7 +726,9 @@ export class Home implements OnInit, OnDestroy {
     if (!element || event.button !== 0) return;
 
     this.isGalleryDragging = true;
+
     this.galleryStartX = event.clientX;
+
     this.galleryScrollLeft = element.scrollLeft;
 
     element.classList.add('dragging');
@@ -753,6 +750,27 @@ export class Home implements OnInit, OnDestroy {
 
   endGalleryDrag(): void {
     this.isGalleryDragging = false;
+
     this.galleryTrack?.nativeElement.classList.remove('dragging');
+  }
+
+  // ==========================================
+  // DESTROY
+  // ==========================================
+
+  ngOnDestroy(): void {
+    this.productsSubscription?.unsubscribe();
+
+    if (this.isBrowser) {
+      if (this.resizeFrame !== undefined) {
+        window.cancelAnimationFrame(this.resizeFrame);
+      }
+
+      this.cancelOpenFrame();
+    }
+
+    if (this.addingTimer !== undefined) {
+      clearTimeout(this.addingTimer);
+    }
   }
 }

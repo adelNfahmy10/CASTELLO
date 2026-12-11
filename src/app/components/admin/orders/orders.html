@@ -1,0 +1,594 @@
+<div class="orders-page">
+  <!-- Header -->
+  <header class="orders-header">
+    <div class="header-main">
+      <div class="page-breadcrumb">
+        <span>SHOP</span>
+        <i class="fa-solid fa-chevron-right"></i>
+        <span>Orders</span>
+      </div>
+
+      <div class="title-row">
+        <div class="title-icon">
+          <i class="fa-solid fa-bag-shopping"></i>
+        </div>
+        <div>
+          <h1>Manage Orders</h1>
+          <p>Track customer orders and manage their fulfillment.</p>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="refresh-btn" (click)="loadOrders()" [disabled]="loading()">
+      <i class="fa-solid fa-rotate" [class.fa-spin]="loading()"></i>
+      <span>Refresh Orders</span>
+    </button>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="orders-workspace">
+    <!-- Toolbar -->
+    <div class="orders-toolbar">
+      <div class="toolbar-heading">
+        <div>
+          <h2>All Orders</h2>
+          <p>Review and manage your incoming orders.</p>
+        </div>
+
+        <div class="orders-total">
+          <i class="fa-solid fa-layer-group"></i>
+          <strong>{{ filteredOrders().length }}</strong>
+          <span>results</span>
+        </div>
+      </div>
+
+      <!-- Status Navigation -->
+      <nav class="status-filters" aria-label="Filter orders by status">
+        @for (status of statusFilters; track status) {
+          <button
+            type="button"
+            class="status-filter"
+            [class.active]="selectedStatus() === status"
+            [attr.aria-pressed]="selectedStatus() === status"
+            (click)="setStatus(status)"
+          >
+            @if (status === 'All') {
+              <i class="fa-solid fa-list-ul"></i>
+              <span>All Orders</span>
+            } @else if (status === 'Pending') {
+              <i class="fa-regular fa-clock"></i>
+              <span>Pending</span>
+            } @else if (status === 'Confirmed') {
+              <i class="fa-solid fa-circle-check"></i>
+              <span>Confirmed</span>
+            } @else if (status === 'Shipped') {
+              <i class="fa-solid fa-truck-fast"></i>
+              <span>Shipped</span>
+            } @else if (status === 'Delivered') {
+              <i class="fa-solid fa-box-open"></i>
+              <span>Delivered</span>
+            } @else {
+              <i class="fa-solid fa-ban"></i>
+              <span>Cancelled</span>
+            }
+
+            <span class="filter-count">{{ getStatusCount(status) }}</span>
+          </button>
+        }
+      </nav>
+
+      <!-- Search Toolbar -->
+      <div class="search-row">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+
+          <input
+            type="text"
+            placeholder="Search order number, customer or phone..."
+            [ngModel]="searchTerm()"
+            (ngModelChange)="setSearch($event)"
+            aria-label="Search orders"
+          />
+
+          @if (searchTerm()) {
+            <button
+              type="button"
+              class="clear-search"
+              (click)="setSearch('')"
+              aria-label="Clear search"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          }
+        </div>
+
+        <div class="results-label">
+          <i class="fa-solid fa-filter"></i>
+          <span>Showing</span>
+          <strong>{{ filteredOrders().length }}</strong>
+          <span>orders</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    @if (loading()) {
+      <div class="orders-loading">
+        <span class="loading-spinner"></span>
+        <p>Loading your orders...</p>
+      </div>
+    }
+
+    <!-- Empty State -->
+    @else if (filteredOrders().length === 0) {
+      <div class="orders-empty">
+        <div class="empty-icon">
+          <i class="fa-solid fa-box-open"></i>
+        </div>
+
+        @if (orders().length === 0) {
+          <h3>No orders yet</h3>
+          <p>When customers place orders, they will appear here.</p>
+        } @else {
+          <h3>No orders found</h3>
+          <p>We couldn't find any orders matching your search.</p>
+
+          <button type="button" class="reset-filters" (click)="setSearch(''); setStatus('All')">
+            <i class="fa-solid fa-rotate-left"></i>
+            Clear filters
+          </button>
+        }
+      </div>
+    } @else {
+      <!-- Desktop Table -->
+      <div class="orders-table-wrapper">
+        <table class="orders-table">
+          <thead>
+            <tr>
+              <th>Order Details</th>
+              <th>Customer</th>
+              <th>Order Date</th>
+              <th>Items</th>
+              <th>Amount</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th class="action-heading">Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (order of filteredOrders(); track trackOrder($index, order)) {
+              <tr>
+                <!-- Order -->
+                <td>
+                  <div class="order-reference">
+                    <div class="order-reference-icon">
+                      <i class="fa-solid fa-receipt"></i>
+                    </div>
+                    <div class="order-id">
+                      <strong>{{ order.orderNumber }}</strong>
+                      <span>Order reference</span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Customer -->
+                <td>
+                  <div class="customer-cell">
+                    <div class="customer-avatar">
+                      {{ (order.customer?.fullName || 'C').charAt(0).toUpperCase() }}
+                    </div>
+
+                    <div class="customer-info">
+                      <strong>{{ order.customer?.fullName || 'Unknown Customer' }}</strong>
+                      <span>
+                        <i class="fa-solid fa-phone"></i>
+                        {{ order.customer?.phone || '—' }}
+                      </span>
+                    </div>
+                  </div>
+                </td>
+
+                <!-- Date -->
+                <td>
+                  <div class="date-cell">
+                    <i class="fa-regular fa-calendar"></i>
+                    <span>{{ getOrderDate(order.createdAt) }}</span>
+                  </div>
+                </td>
+
+                <!-- Items -->
+                <td>
+                  <span class="items-count">
+                    <i class="fa-solid fa-box"></i>
+                    {{ order.items?.length || 0 }}
+                    {{ order.items?.length === 1 ? 'item' : 'items' }}
+                  </span>
+                </td>
+
+                <!-- Total -->
+                <td>
+                  <strong class="order-total">
+                    {{ order.total | number: '1.0-2' }}
+                    <small>EGP</small>
+                  </strong>
+                </td>
+
+                <!-- Payment -->
+                <td>
+                  <div class="payment-cell">
+                    <span class="payment-method">
+                      <i class="fa-solid fa-money-bill-wave"></i>
+                      COD
+                    </span>
+
+                    <span class="payment-status" [class.paid]="order.paymentStatus === 'Paid'">
+                      <i
+                        class="fa-solid"
+                        [class.fa-circle-check]="order.paymentStatus === 'Paid'"
+                        [class.fa-clock]="order.paymentStatus !== 'Paid'"
+                      ></i>
+                      {{ order.paymentStatus }}
+                    </span>
+                  </div>
+                </td>
+
+                <!-- Status -->
+                <td>
+                  <span class="order-status" [ngClass]="getStatusClass(order.status)">
+                    <span class="status-dot"></span>
+                    {{ order.status }}
+                  </span>
+                </td>
+
+                <!-- Action -->
+                <td class="action-cell">
+                  <button
+                    type="button"
+                    class="view-order-btn"
+                    (click)="openOrder(order)"
+                    aria-label="View order details"
+                  >
+                    <i class="fa-regular fa-eye"></i>
+                    <span>View</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile Orders -->
+      <div class="mobile-orders">
+        @for (order of filteredOrders(); track trackOrder($index, order)) {
+          <article class="mobile-order-card" (click)="openOrder(order)">
+            <div class="mobile-order-top">
+              <div class="mobile-order-reference">
+                <div class="order-reference-icon">
+                  <i class="fa-solid fa-receipt"></i>
+                </div>
+                <div>
+                  <span>ORDER REFERENCE</span>
+                  <strong>{{ order.orderNumber }}</strong>
+                </div>
+              </div>
+
+              <span class="order-status" [ngClass]="getStatusClass(order.status)">
+                <span class="status-dot"></span>
+                {{ order.status }}
+              </span>
+            </div>
+
+            <div class="mobile-customer">
+              <div class="customer-avatar">
+                {{ (order.customer?.fullName || 'C').charAt(0).toUpperCase() }}
+              </div>
+
+              <div class="customer-info">
+                <strong>{{ order.customer?.fullName || 'Unknown Customer' }}</strong>
+                <span>{{ order.customer?.phone || '—' }}</span>
+              </div>
+            </div>
+
+            <div class="mobile-order-meta">
+              <span>
+                <i class="fa-regular fa-calendar"></i>
+                {{ getOrderDate(order.createdAt) }}
+              </span>
+
+              <span>
+                <i class="fa-solid fa-box"></i>
+                {{ order.items?.length || 0 }} items
+              </span>
+            </div>
+
+            <div class="mobile-order-bottom">
+              <strong>
+                {{ order.total | number: '1.0-2' }}
+                <small>EGP</small>
+              </strong>
+
+              <span class="mobile-view-link">
+                View details
+                <i class="fa-solid fa-arrow-right"></i>
+              </span>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </main>
+</div>
+
+<!-- Order Details Drawer -->
+@if (selectedOrder(); as order) {
+  <div class="drawer-backdrop" (click)="closeOrder()">
+    <aside
+      class="order-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Order details"
+      (click)="$event.stopPropagation()"
+    >
+      <!-- Drawer Header -->
+      <div class="drawer-header">
+        <div class="drawer-title">
+          <div class="drawer-title-icon">
+            <i class="fa-solid fa-receipt"></i>
+          </div>
+
+          <div>
+            <span class="drawer-eyebrow">ORDER DETAILS</span>
+            <h2>{{ order.orderNumber }}</h2>
+            <p>
+              <i class="fa-regular fa-calendar"></i>
+              {{ getOrderDate(order.createdAt) }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="drawer-close"
+          (click)="closeOrder()"
+          [disabled]="updating()"
+          aria-label="Close order details"
+        >
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="drawer-content">
+        <!-- Order Status -->
+        <section class="drawer-section status-overview">
+          <div class="section-heading">
+            <div class="section-title">
+              <span class="section-icon">
+                <i class="fa-solid fa-arrows-rotate"></i>
+              </span>
+              <h3>Order Status</h3>
+            </div>
+
+            <span class="order-status" [ngClass]="getStatusClass(order.status)">
+              <span class="status-dot"></span>
+              {{ order.status }}
+            </span>
+          </div>
+
+          <p class="section-description">Update the order as it moves through fulfillment.</p>
+
+          <div class="status-actions">
+            @for (status of statuses; track status) {
+              <button
+                type="button"
+                class="status-action"
+                [class.current]="order.status === status"
+                [disabled]="updating() || order.status === status"
+                (click)="updateStatus(order, status)"
+              >
+                @if (status === 'Pending') {
+                  <i class="fa-regular fa-clock"></i>
+                } @else if (status === 'Confirmed') {
+                  <i class="fa-solid fa-circle-check"></i>
+                } @else if (status === 'Shipped') {
+                  <i class="fa-solid fa-truck-fast"></i>
+                } @else if (status === 'Delivered') {
+                  <i class="fa-solid fa-box-open"></i>
+                } @else {
+                  <i class="fa-solid fa-ban"></i>
+                }
+
+                <span>{{ status }}</span>
+
+                @if (order.status === status) {
+                  <i class="fa-solid fa-check current-check"></i>
+                }
+              </button>
+            }
+          </div>
+
+          @if (updating()) {
+            <div class="updating-message">
+              <span class="mini-spinner"></span>
+              Updating order status...
+            </div>
+          }
+        </section>
+
+        <!-- Customer -->
+        <section class="drawer-section">
+          <div class="section-heading">
+            <div class="section-title">
+              <span class="section-icon">
+                <i class="fa-regular fa-user"></i>
+              </span>
+              <h3>Customer Information</h3>
+            </div>
+          </div>
+
+          <div class="detail-grid">
+            <div class="detail-item full-width">
+              <span>Full Name</span>
+              <strong>{{ order.customer?.fullName || '—' }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span><i class="fa-solid fa-phone"></i> Phone Number</span>
+              <strong>{{ order.customer?.phone || '—' }}</strong>
+            </div>
+
+            <div class="detail-item">
+              <span><i class="fa-regular fa-envelope"></i> Email Address</span>
+              <strong>{{ order.customer?.email || '—' }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- Shipping -->
+        <section class="drawer-section">
+          <div class="section-heading">
+            <div class="section-title">
+              <span class="section-icon">
+                <i class="fa-solid fa-location-dot"></i>
+              </span>
+              <h3>Shipping Address</h3>
+            </div>
+          </div>
+
+          <div class="address-card">
+            <div class="address-location">
+              <i class="fa-solid fa-map-pin"></i>
+              <strong>
+                {{ order.customer?.governorate || '—' }}
+                @if (order.customer?.city) {
+                  , {{ order.customer.city }}
+                }
+              </strong>
+            </div>
+
+            <p>{{ order.customer?.address || 'No address provided' }}</p>
+
+            @if (order.customer?.building || order.customer?.apartment) {
+              <span class="address-extra">
+                @if (order.customer?.building) {
+                  <span>Building {{ order.customer.building }}</span>
+                }
+                @if (order.customer?.apartment) {
+                  <span>Apartment {{ order.customer.apartment }}</span>
+                }
+              </span>
+            }
+
+            @if (order.customer?.notes) {
+              <div class="address-notes">
+                <span><i class="fa-regular fa-note-sticky"></i> Delivery Notes</span>
+                <p>{{ order.customer.notes }}</p>
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Products -->
+        <section class="drawer-section">
+          <div class="section-heading">
+            <div class="section-title">
+              <span class="section-icon">
+                <i class="fa-solid fa-bag-shopping"></i>
+              </span>
+              <h3>Order Items</h3>
+            </div>
+
+            <span class="items-count">{{ order.items?.length || 0 }} items</span>
+          </div>
+
+          <div class="drawer-products">
+            @for (item of order.items; track item.variantId) {
+              <div class="drawer-product">
+                <div class="product-image">
+                  @if (item.image) {
+                    <img [src]="item.image" [alt]="item.productName" />
+                  } @else {
+                    <i class="fa-solid fa-shoe-prints"></i>
+                  }
+                </div>
+
+                <div class="product-details">
+                  <strong>{{ item.productName }}</strong>
+                  <span>{{ item.color }} · Size {{ item.size }}</span>
+                  <small>Quantity: {{ item.quantity }}</small>
+                </div>
+
+                <strong class="product-price">
+                  {{ item.total | number: '1.0-2' }}
+                  <small>EGP</small>
+                </strong>
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Payment -->
+        <section class="drawer-section payment-summary">
+          <div class="section-heading">
+            <div class="section-title">
+              <span class="section-icon">
+                <i class="fa-solid fa-wallet"></i>
+              </span>
+              <h3>Payment Summary</h3>
+            </div>
+          </div>
+
+          <div class="summary-line">
+            <span>Subtotal</span>
+            <strong>{{ order.subtotal | number: '1.0-2' }} EGP</strong>
+          </div>
+
+          <div class="summary-line">
+            <span>Shipping Fee</span>
+            <strong>{{ order.shippingFee | number: '1.0-2' }} EGP</strong>
+          </div>
+
+          <div class="summary-line total-line">
+            <span>Total Amount</span>
+            <strong>{{ order.total | number: '1.0-2' }} EGP</strong>
+          </div>
+
+          <div class="payment-information">
+            <div>
+              <span>Payment Method</span>
+              <strong>
+                <i class="fa-solid fa-money-bill-wave"></i>
+                Cash on Delivery
+              </strong>
+            </div>
+
+            <div>
+              <span>Payment Status</span>
+              <strong class="payment-status" [class.paid]="order.paymentStatus === 'Paid'">
+                <i
+                  class="fa-solid"
+                  [class.fa-circle-check]="order.paymentStatus === 'Paid'"
+                  [class.fa-clock]="order.paymentStatus !== 'Paid'"
+                ></i>
+                {{ order.paymentStatus }}
+              </strong>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="drawer-footer">
+        <button
+          type="button"
+          class="drawer-done-btn"
+          (click)="closeOrder()"
+          [disabled]="updating()"
+        >
+          <i class="fa-solid fa-check"></i>
+          Done
+        </button>
+      </div>
+    </aside>
+  </div>
+}

@@ -1,0 +1,309 @@
+<div class="checkout-page">
+  <header class="checkout-header">
+    <a routerLink="/home" class="brand"> SHOP </a>
+
+    <div class="checkout-secure">
+      <span class="secure-icon">✓</span>
+      SECURE CHECKOUT
+    </div>
+  </header>
+
+  <main class="checkout-container">
+    <div class="checkout-heading">
+      <a routerLink="/home" class="back-link">
+        <span>←</span>
+        Continue Shopping
+      </a>
+
+      <h1>CHECKOUT</h1>
+      <p>Complete your details to place your order.</p>
+    </div>
+
+    @if (cartItems().length > 0) {
+      <div class="checkout-layout">
+        <!-- CUSTOMER INFORMATION -->
+
+        <section class="checkout-form-section">
+          <form [formGroup]="checkoutForm" (ngSubmit)="placeOrder()" novalidate>
+            <div class="form-block">
+              <div class="section-heading">
+                <span class="section-number">01</span>
+
+                <div>
+                  <h2>Contact Information</h2>
+                  <p>How can we reach you?</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-field full-width">
+                  <label>Full Name *</label>
+
+                  <input
+                    type="text"
+                    formControlName="fullName"
+                    placeholder="Enter your full name"
+                    [class.invalid]="isInvalid('fullName')"
+                  />
+
+                  @if (isInvalid('fullName')) {
+                    <small>Please enter your full name.</small>
+                  }
+                </div>
+
+                <div class="form-field">
+                  <label>Phone Number *</label>
+
+                  <input
+                    type="tel"
+                    formControlName="phone"
+                    placeholder="01XXXXXXXXX"
+                    [class.invalid]="isInvalid('phone')"
+                  />
+
+                  @if (isInvalid('phone')) {
+                    <small>Enter a valid Egyptian mobile number.</small>
+                  }
+                </div>
+
+                <div class="form-field">
+                  <label>Email Address</label>
+
+                  <input
+                    type="email"
+                    formControlName="email"
+                    placeholder="example@email.com"
+                    [class.invalid]="isInvalid('email')"
+                  />
+
+                  @if (isInvalid('email')) {
+                    <small>Enter a valid email address.</small>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- SHIPPING ADDRESS -->
+
+            <div class="form-block">
+              <div class="section-heading">
+                <span class="section-number">02</span>
+
+                <div>
+                  <h2>Shipping Address</h2>
+                  <p>Where should we deliver your order?</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div class="form-field">
+                  <label>Governorate *</label>
+
+                  <select
+                    formControlName="governorate"
+                    (change)="onGovernorateChange($any($event.target).value)"
+                    [class.invalid]="isInvalid('governorate')"
+                  >
+                    <option value="" disabled>Select Governorate</option>
+
+                    @for (option of shippingOptions; track option.value) {
+                      <option [value]="option.value">
+                        {{ option.label }}
+                      </option>
+                    }
+                  </select>
+
+                  @if (isInvalid('governorate')) {
+                    <small>Please select your governorate.</small>
+                  }
+                </div>
+
+                <div class="form-field">
+                  <label>City / Area *</label>
+
+                  <input
+                    type="text"
+                    formControlName="city"
+                    placeholder="City or area"
+                    [class.invalid]="isInvalid('city')"
+                  />
+
+                  @if (isInvalid('city')) {
+                    <small>Please enter your city or area.</small>
+                  }
+                </div>
+
+                <div class="form-field full-width">
+                  <label>Full Address *</label>
+
+                  <textarea
+                    formControlName="address"
+                    rows="3"
+                    placeholder="Street name, landmark and detailed address"
+                    [class.invalid]="isInvalid('address')"
+                  ></textarea>
+
+                  @if (isInvalid('address')) {
+                    <small>Please enter a complete address.</small>
+                  }
+                </div>
+
+                <div class="form-field">
+                  <label>Building</label>
+
+                  <input type="text" formControlName="building" placeholder="Building number" />
+                </div>
+
+                <div class="form-field">
+                  <label>Apartment</label>
+
+                  <input type="text" formControlName="apartment" placeholder="Apartment number" />
+                </div>
+
+                <div class="form-field full-width">
+                  <label>Order Notes (Optional)</label>
+
+                  <textarea
+                    formControlName="notes"
+                    rows="2"
+                    placeholder="Any additional delivery instructions?"
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-divider"></div>
+
+            <!-- PAYMENT -->
+
+            <div class="form-block">
+              <div class="section-heading">
+                <span class="section-number">03</span>
+
+                <div>
+                  <h2>Payment Method</h2>
+                  <p>Choose how you want to pay.</p>
+                </div>
+              </div>
+
+              <div class="payment-option">
+                <div class="payment-radio">
+                  <span></span>
+                </div>
+
+                <div class="payment-details">
+                  <h3>Cash on Delivery</h3>
+                  <p>Pay when your order arrives.</p>
+                </div>
+
+                <span class="payment-label">COD</span>
+              </div>
+            </div>
+
+            <button type="submit" class="place-order-btn" [disabled]="submitting()">
+              @if (submitting()) {
+                <span class="button-spinner"></span>
+                PROCESSING...
+              } @else {
+                PLACE ORDER
+                <span>→</span>
+              }
+            </button>
+
+            <p class="checkout-disclaimer">
+              By placing your order, you agree to our terms and conditions.
+            </p>
+          </form>
+        </section>
+
+        <!-- ORDER SUMMARY -->
+
+        <aside class="order-summary">
+          <div class="summary-heading">
+            <h2>YOUR ORDER</h2>
+
+            <span>
+              {{ cartItems().length }}
+              {{ cartItems().length === 1 ? 'ITEM' : 'ITEMS' }}
+            </span>
+          </div>
+
+          <div class="summary-products">
+            @for (item of cartItems(); track item.key) {
+              <div class="summary-product">
+                <div class="product-image">
+                  <img [src]="item.image" [alt]="item.productName" />
+
+                  <span class="quantity-badge">
+                    {{ item.quantity }}
+                  </span>
+                </div>
+
+                <div class="product-info">
+                  <h3>{{ item.productName }}</h3>
+
+                  <p>{{ item.color }} / Size {{ item.size }}</p>
+
+                  <span> EGP {{ item.price | number: '1.0-2' }} </span>
+                </div>
+
+                <div class="product-total">
+                  EGP
+                  {{ item.price * item.quantity | number: '1.0-2' }}
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="summary-divider"></div>
+
+          <div class="summary-row">
+            <span>Subtotal</span>
+
+            <strong> EGP {{ subtotal() | number: '1.0-2' }} </strong>
+          </div>
+
+          <div class="summary-row">
+            <span>Shipping</span>
+
+            <strong>
+              @if (selectedGovernorate()) {
+                EGP {{ shippingFee() | number: '1.0-2' }}
+              } @else {
+                <span class="pending-shipping">Select governorate</span>
+              }
+            </strong>
+          </div>
+
+          <div class="summary-divider"></div>
+
+          <div class="summary-total">
+            <span>Total</span>
+
+            <strong> EGP {{ total() | number: '1.0-2' }} </strong>
+          </div>
+
+          <div class="summary-note">
+            <span>✓</span>
+            Free from hidden fees. Pay cash upon delivery.
+          </div>
+        </aside>
+      </div>
+    } @else {
+      <div class="empty-checkout">
+        <h2>Your bag is empty</h2>
+
+        <p>Looks like you haven't added anything to your bag yet.</p>
+
+        <a routerLink="/home"> EXPLORE COLLECTION </a>
+      </div>
+    }
+  </main>
+
+  <footer class="checkout-footer">
+    <span>SHOP</span>
+    <p>CRAFTED FOR EVERY STEP.</p>
+  </footer>
+</div>

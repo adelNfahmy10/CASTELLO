@@ -1,8 +1,8 @@
 <div class="viewport" id="vp" #vp [class.mode-detail]="selectedIndex() !== null">
   <!-- Header -->
   <header>
-    <a class="brand" href="#" aria-label="Castello Footwear">
-      CASTELLO
+    <a class="brand" href="#" aria-label="Store Footwear">
+      STORE
       <small>FOOTWEAR</small>
     </a>
 
@@ -117,7 +117,7 @@
   <!-- Product Details -->
   @if (selectedShoe(); as shoe) {
     <section class="panel" id="panel" aria-live="polite">
-      <p class="series">CASTELLO / SERIE UNO</p>
+      <p class="series">STORE / SERIE UNO</p>
 
       <h1>{{ shoe.n }}</h1>
 
@@ -250,7 +250,7 @@
   >
     <div class="cart-header">
       <div>
-        <p class="cart-eyebrow">CASTELLO / YOUR SELECTION</p>
+        <p class="cart-eyebrow">STORE / YOUR SELECTION</p>
 
         <h2>
           YOUR BAG <span>({{ bagCount() }})</span>

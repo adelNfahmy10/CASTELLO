@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "castello": {
+    "shop": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -67,10 +67,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "production": {
-              "buildTarget": "castello:build:production"
+              "buildTarget": "shop:build:production"
             },
             "development": {
-              "buildTarget": "castello:build:development"
+              "buildTarget": "shop:build:development"
             }
           },
           "defaultConfiguration": "development"
