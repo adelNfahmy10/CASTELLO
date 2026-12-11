@@ -13,7 +13,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { isPlatformBrowser } from '@angular/common';
+import { DecimalPipe, isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 
 import { ToastrService } from 'ngx-toastr';
@@ -23,6 +23,7 @@ import { Shoe } from '../../../../public/core/models/shoe.model';
 import { Product } from '../../../../public/core/services/product/product';
 import { Cart } from '../../../../public/core/services/cart/cart';
 
+
 // ==========================================
 // COMPONENT
 // ==========================================
@@ -30,7 +31,7 @@ import { Cart } from '../../../../public/core/services/cart/cart';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [],
+  imports: [DecimalPipe],
   templateUrl: './home.html',
   styleUrl: './home.scss',
   encapsulation: ViewEncapsulation.None,
@@ -51,12 +52,321 @@ export class Home implements OnInit, OnDestroy {
   // PRODUCTS
   // ==========================================
 
-  readonly shoes: Shoe[] = [];
+  // readonly shoes: Shoe[] = [];
 
-  readonly productsLoaded = signal(false);
-  readonly loadingProducts = signal(true);
 
+readonly shoes: Shoe[] = [
+  {
+    id: 'store-product-001',
+    n: 'NIKE AIR MAX 90',
+    t: 'Triple White',
+    d: 'Classic everyday sneaker with timeless streetwear style.',
+    p: 3200,
+    image: 'https://pngimg.com/uploads/converse/converse_PNG9.png',
+    variants: [
+      {
+        id: 'variant-001-white',
+        name: 'White',
+        colorCode: '#f2f2f2',
+        image: 'https://pngimg.com/uploads/converse/converse_PNG9.png',
+        images: [
+          'https://pngimg.com/uploads/converse/converse_PNG9.png',
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5823.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      },
+      {
+        id: 'variant-001-black',
+        name: 'Black',
+        colorCode: '#171717',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5823.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5823.png'
+        ],
+        sizes: ['41', '42', '43', '44', '45']
+      }
+    ]
+  },
+  {
+    id: 'store-product-002',
+    n: 'ADIDAS ULTRABOOST',
+    t: 'Core Black',
+    d: 'Lightweight running-inspired sneaker for everyday comfort.',
+    p: 4100,
+    image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5821.png',
+    variants: [
+      {
+        id: 'variant-002-black',
+        name: 'Black',
+        colorCode: '#202020',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5821.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5821.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      },
+      {
+        id: 'variant-002-white',
+        name: 'White',
+        colorCode: '#eeeeee',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5783.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5783.png'
+        ],
+        sizes: ['41', '42', '43', '44', '45']
+      }
+    ]
+  },
+  {
+    id: 'store-product-003',
+    n: 'NIKE AIR FORCE 1 LOW',
+    t: 'White Edition',
+    d: 'A clean streetwear essential with a bold silhouette.',
+    p: 3500,
+    image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5783.png',
+    variants: [
+      {
+        id: 'variant-003-white',
+        name: 'White',
+        colorCode: '#f5f5f5',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5783.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5783.png'
+        ],
+        sizes: ['39', '40', '41', '42', '43']
+      },
+      {
+        id: 'variant-003-grey',
+        name: 'Grey',
+        colorCode: '#999999',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5797.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5797.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      }
+    ]
+  },
+  {
+    id: 'store-product-004',
+    n: 'NEW BALANCE 530',
+    t: 'Silver Metallic',
+    d: 'Retro running design with a modern lifestyle finish.',
+    p: 3850,
+    image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5787.png',
+    variants: [
+      {
+        id: 'variant-004-silver',
+        name: 'Silver',
+        colorCode: '#b9bec4',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5787.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5787.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      },
+      {
+        id: 'variant-004-blue',
+        name: 'Blue',
+        colorCode: '#416b9b',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5821.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5821.png'
+        ],
+        sizes: ['41', '42', '43', '44', '45']
+      }
+    ]
+  },
+  {
+    id: 'store-product-005',
+    n: 'NIKE AIR JORDAN 1',
+    t: 'Red Black',
+    d: 'Iconic basketball-inspired design for a standout look.',
+    p: 4600,
+    image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5823.png',
+    variants: [
+      {
+        id: 'variant-005-red',
+        name: 'Red Black',
+        colorCode: '#c62828',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5823.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5823.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      },
+      {
+        id: 'variant-005-white',
+        name: 'White',
+        colorCode: '#eeeeee',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5783.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5783.png'
+        ],
+        sizes: ['41', '42', '43', '44', '45']
+      }
+    ]
+  },
+  {
+    id: 'store-product-006',
+    n: 'PUMA RS-X',
+    t: 'Orange Energy',
+    d: 'Bold chunky sneaker with a sporty modern attitude.',
+    p: 2950,
+    image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5823.png',
+    variants: [
+      {
+        id: 'variant-006-orange',
+        name: 'Orange',
+        colorCode: '#f47721',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5823.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5823.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      },
+      {
+        id: 'variant-006-black',
+        name: 'Black',
+        colorCode: '#171717',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5821.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5821.png'
+        ],
+        sizes: ['41', '42', '43', '44', '45']
+      }
+    ]
+  },
+  {
+    id: 'store-product-007',
+    n: 'ASICS GEL-KAYANO',
+    t: 'Performance Blue',
+    d: 'Supportive running-inspired footwear for active days.',
+    p: 4300,
+    image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5787.png',
+    variants: [
+      {
+        id: 'variant-007-blue',
+        name: 'Blue',
+        colorCode: '#1769aa',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5787.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5787.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      },
+      {
+        id: 'variant-007-grey',
+        name: 'Grey',
+        colorCode: '#a5a5a5',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5797.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5797.png'
+        ],
+        sizes: ['41', '42', '43', '44', '45']
+      }
+    ]
+  },
+  {
+    id: 'store-product-008',
+    n: 'CONVERSE CHUCK 70',
+    t: 'Classic Black',
+    d: 'An everyday classic with a minimal timeless profile.',
+    p: 2200,
+    image: 'https://pngimg.com/uploads/converse/converse_PNG9.png',
+    variants: [
+      {
+        id: 'variant-008-black',
+        name: 'Black',
+        colorCode: '#171717',
+        image: 'https://pngimg.com/uploads/converse/converse_PNG9.png',
+        images: [
+          'https://pngimg.com/uploads/converse/converse_PNG9.png'
+        ],
+        sizes: ['39', '40', '41', '42', '43']
+      },
+      {
+        id: 'variant-008-white',
+        name: 'White',
+        colorCode: '#eeeeee',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5783.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5783.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      }
+    ]
+  },
+  {
+    id: 'store-product-009',
+    n: 'ADIDAS SAMBA OG',
+    t: 'White Green',
+    d: 'Low-profile heritage sneaker with a clean casual look.',
+    p: 3400,
+    image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5797.png',
+    variants: [
+      {
+        id: 'variant-009-green',
+        name: 'White Green',
+        colorCode: '#34764a',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5797.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5797.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      },
+      {
+        id: 'variant-009-black',
+        name: 'White Black',
+        colorCode: '#222222',
+        image: 'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5821.png',
+        images: [
+          'https://pngimg.com/uploads/running_shoes/running_shoes_PNG5821.png'
+        ],
+        sizes: ['41', '42', '43', '44', '45']
+      }
+    ]
+  },
+  {
+    id: 'store-product-010',
+    n: 'NIKE ZOOM X VOMERO PLUS',
+    t: 'Orange Pulse',
+    d: 'Premium cushioned running silhouette with a bold finish.',
+    p: 3750,
+    image: 'https://res.cloudinary.com/anfahmy/image/upload/v1796761952/mens-nike-vomero-plus-orangepulse_hotlava_totalorange_black-hv8150-801-3-Photoroom_dxh1fa.png',
+    variants: [
+      {
+        id: 'variant-010-orange',
+        name: 'Orange',
+        colorCode: '#ff7f00',
+        image: 'https://res.cloudinary.com/anfahmy/image/upload/v1796761952/mens-nike-vomero-plus-orangepulse_hotlava_totalorange_black-hv8150-801-3-Photoroom_dxh1fa.png',
+        images: [
+          'https://res.cloudinary.com/anfahmy/image/upload/v1796761952/Mens-Nike-Vomero-Plus-OrangePulse_HotLava_TotalOrange_Black-HV8150-801-4-Photoroom_d8btu6.png',
+          'https://res.cloudinary.com/anfahmy/image/upload/v1796761950/mens-nike-vomero-plus-orangepulse_hotlava_totalorange_black-hv8150-801-2-Photoroom_qizoss.png',
+          'https://res.cloudinary.com/anfahmy/image/upload/v1796761956/mens-nike-vomero-plus-orangepulse_hotlava_totalorange_black-hv8150-801-5-Photoroom_w1jmy6.png'
+        ],
+        sizes: ['40', '41', '42', '43', '44']
+      },
+      {
+        id: 'variant-010-blue',
+        name: 'White Blue',
+        colorCode: '#0170b6',
+        image: 'https://res.cloudinary.com/anfahmy/image/upload/v1796762168/NIKE_VOMERO_PLUS_33-Photoroom_qgidaj.png',
+        images: [
+          'https://res.cloudinary.com/anfahmy/image/upload/v1796762168/NIKE_VOMERO_PLUS_33-Photoroom_qgidaj.png',
+          'https://res.cloudinary.com/anfahmy/image/upload/v1796762169/NIKE_VOMERO_PLUS_35-Photoroom_pb3ebv.png'
+        ],
+        sizes: ['41', '42', '43', '44', '45']
+      }
+    ]
+  }
+];
+
+
+  readonly productsLoaded = signal(true);
+  readonly loadingProducts = signal(false);
   private readonly productsVersion = signal(0);
+
 
   // ==========================================
   // SLIDER STATE
@@ -175,7 +485,7 @@ export class Home implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (!this.isBrowser) return;
 
-    this.loadProducts();
+    // this.loadProducts();
   }
 
   // ==========================================
@@ -774,3 +1084,4 @@ export class Home implements OnInit, OnDestroy {
     }
   }
 }
+
