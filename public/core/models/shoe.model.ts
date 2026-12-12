@@ -2,23 +2,23 @@ export interface ShoeVariant {
   id: string;
   name: string;
   colorCode: string;
-
-  // Multiple images for the variant
   images?: string[];
-
-  // Backward compatibility with existing components and products
   image?: string;
-
   sizes: string[];
 }
 
 export interface Shoe {
   id: string;
+
   n: string;
   t: string;
   p: number;
   d: string;
   image: string;
+
+  brandId?: string;
+  brandName?: string;
+
   variants: ShoeVariant[];
 }
 
@@ -35,7 +35,12 @@ export interface CartItem {
   quantity: number;
 }
 
-export type OrderStatus = 'Pending' | 'Confirmed' | 'Shipped' | 'Delivered' | 'Cancelled';
+export type OrderStatus =
+  | 'Pending'
+  | 'Confirmed'
+  | 'Shipped'
+  | 'Delivered'
+  | 'Cancelled';
 
 export interface OrderItem {
   productId: string;

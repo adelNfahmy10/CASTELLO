@@ -1,0 +1,536 @@
+
+<div
+  class="viewport"
+  id="vp"
+  #vp
+  [class.mode-detail]="selectedIndex() !== null"
+>
+  <!-- Moving showroom background -->
+  <div
+    class="scene-bg"
+    aria-hidden="true"
+    [style.--scene-shift]="sceneShift() + 'px'"
+  ></div>
+
+  <!-- Header -->
+  <header class="store-header">
+    <a class="brand" href="#" aria-label="STORE Footwear">
+      <span class="brand-name">STORE</span>
+      <span class="brand-divider"></span>
+      <small>FOOTWEAR</small>
+    </a>
+
+    <button
+      class="bag"
+      type="button"
+      aria-label="Open shopping bag"
+      (click)="openCart()"
+    >
+      <i class="fa-solid fa-bag-shopping"></i>
+      <span>BAG</span>
+      <span class="bag-count">{{ bagCount() }}</span>
+    </button>
+  </header>
+
+  <!-- Products Loading -->
+  @if (loadingProducts()) {
+    <div class="products-state">
+      <span class="loading-spinner"></span>
+      <p>CURATING YOUR COLLECTION...</p>
+    </div>
+  }
+
+  <!-- Empty Collection -->
+  @else if (productsLoaded() && shoes.length === 0) {
+    <div class="products-state empty-state">
+      <span class="empty-collection-icon">
+        <i class="fa-solid fa-shoe-prints"></i>
+      </span>
+      <p>THE COLLECTION IS CURRENTLY EMPTY</p>
+    </div>
+  }
+
+  <!-- Products Slider -->
+  @else {
+    <div
+      class="track"
+      id="track"
+      #track
+      [style.transform]="selectedIndex() === null ? sliderTransform() : null"
+    >
+      @for (shoe of shoes; track shoe.id; let i = $index) {
+        <button
+          class="bay"
+          type="button"
+          [class.on]="selectedIndex() === i"
+          [attr.aria-label]="'Explore ' + shoe.n"
+          [attr.aria-pressed]="selectedIndex() === i"
+          (click)="open(i)"
+        >
+          <!-- Upper Glass Shelf -->
+          <div class="top">
+            <span class="support"></span>
+            <span class="support"></span>
+          </div>
+
+          <!-- Product Lighting -->
+          <div class="glow"></div>
+
+          <!-- Lower Glass Shelf -->
+          <div class="shelf">
+            <span class="support"></span>
+            <span class="support"></span>
+          </div>
+
+          <!-- Product -->
+          <div class="shoe">
+            <img
+              [src]="
+                selectedIndex() === i
+                  ? selectedImage() || selectedVariant()?.image || shoe.image
+                  : shoe.image
+              "
+              [alt]="shoe.n + ' sneaker'"
+              loading="lazy"
+              draggable="false"
+            />
+          </div>
+
+          <!-- Product Name -->
+          <div class="name">
+            {{ shoe.n }}
+            <i>
+              {{ (i + 1).toString().padStart(2, '0') }}
+              / SERIE UNO
+            </i>
+          </div>
+        </button>
+      }
+    </div>
+  }
+
+  <!-- Slider Navigation -->
+  @if (
+    !loadingProducts() &&
+    selectedIndex() === null &&
+    shoes.length > visibleCount()
+  ) {
+    <div class="slider-navigation">
+      <button
+        class="slider-arrow"
+        type="button"
+        aria-label="Previous products"
+        [disabled]="slideIndex() === 0"
+        (click)="previousSlide()"
+      >
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+
+      <div class="slider-progress">
+        <span class="progress-current">
+          {{ (slideIndex() + 1).toString().padStart(2, '0') }}
+        </span>
+
+        <div class="progress-line">
+          <span
+            [style.width.%]="
+              ((slideIndex() + visibleCount()) / shoes.length) * 100
+            "
+          ></span>
+        </div>
+
+        <span class="progress-total">
+          {{ shoes.length.toString().padStart(2, '0') }}
+        </span>
+      </div>
+
+      <button
+        class="slider-arrow"
+        type="button"
+        aria-label="Next products"
+        [disabled]="slideIndex() === maxSlide()"
+        (click)="nextSlide()"
+      >
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  }
+
+  <!-- Showroom Hint -->
+  @if (!loadingProducts() && selectedIndex() === null && shoes.length) {
+    <p class="hint">
+      <span></span>
+      SELECT A SILHOUETTE TO EXPLORE
+      <span></span>
+    </p>
+  }
+
+  <!-- Product Details -->
+  @if (selectedShoe(); as shoe) {
+    <section class="panel" id="panel" aria-live="polite">
+
+      <!-- Product Heading -->
+      <div class="panel-heading">
+        <p class="series">
+          <span>STORE</span>
+          <i class="fa-solid fa-circle"></i>
+          SERIE UNO
+        </p>
+
+        <span class="product-number">
+          {{ (selectedIndex()! + 1).toString().padStart(2, '0') }}
+          / {{ shoes.length.toString().padStart(2, '0') }}
+        </span>
+      </div>
+
+      <h1>{{ shoe.n }}</h1>
+
+      <p class="tone">
+        {{ selectedVariant()?.name || shoe.t }}
+      </p>
+
+      <p class="desc">{{ shoe.d }}</p>
+
+      <div class="product-price">
+        <span>PRICE</span>
+        <strong>{{ shoe.p | number }} <small>LE</small></strong>
+      </div>
+
+      <!-- Color Variants -->
+      @if (shoe.variants.length) {
+        <div class="selection-section">
+          <div class="section-heading">
+            <p class="lbl">SELECT COLOR</p>
+
+            <span class="selection-value">
+              {{ selectedVariant()?.name || 'Choose a color' }}
+            </span>
+          </div>
+
+          <div class="variants">
+            @for (variant of shoe.variants; track variant.id) {
+              <button
+                class="variant-option"
+                type="button"
+                [class.active]="selectedVariantId() === variant.id"
+                [style.--swatch-color]="variant.colorCode"
+                [attr.aria-label]="variant.name"
+                [attr.aria-pressed]="selectedVariantId() === variant.id"
+                (click)="selectVariant(variant.id)"
+              >
+                <span class="variant-swatch">
+                  @if (selectedVariantId() === variant.id) {
+                    <i class="fa-solid fa-check"></i>
+                  }
+                </span>
+
+                <span class="variant-name">{{ variant.name }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Variant Image Gallery -->
+      @if (selectedVariant(); as variant) {
+        @if (variant.images?.length) {
+          <div class="selection-section gallery-section">
+            <div class="section-heading">
+              <p class="lbl">PRODUCT DETAILS</p>
+
+              <span class="selection-value">
+                {{ variant.images?.length ?? 0 }} IMAGES
+              </span>
+            </div>
+
+            <div class="gallery-carousel">
+              <button
+                class="gallery-arrow prev"
+                type="button"
+                aria-label="Previous images"
+                (click)="scrollGallery('left')"
+              >
+                <i class="fa-solid fa-chevron-left"></i>
+              </button>
+
+              <div
+                class="shoe-gallery"
+                #galleryTrack
+                (mousedown)="startGalleryDrag($event)"
+                (mousemove)="moveGalleryDrag($event)"
+                (mouseup)="endGalleryDrag()"
+                (mouseleave)="endGalleryDrag()"
+              >
+                @for (
+                  image of variant.images;
+                  track image;
+                  let imageIndex = $index
+                ) {
+                  <button
+                    class="gallery-thumb"
+                    type="button"
+                    [class.active]="selectedImage() === image"
+                    [attr.aria-label]="'View product image ' + (imageIndex + 1)"
+                    (click)="selectImage(image)"
+                  >
+                    <img
+                      [src]="image"
+                      [alt]="shoe.n + ' image ' + (imageIndex + 1)"
+                      loading="lazy"
+                      draggable="false"
+                    />
+
+                    @if (selectedImage() === image) {
+                      <span class="thumb-check">
+                        <i class="fa-solid fa-check"></i>
+                      </span>
+                    }
+                  </button>
+                }
+              </div>
+
+              <button
+                class="gallery-arrow next"
+                type="button"
+                aria-label="Next images"
+                (click)="scrollGallery('right')"
+              >
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+          </div>
+        }
+      }
+
+      <!-- Sizes -->
+      <div class="selection-section size-section">
+        <div class="section-heading">
+          <p class="lbl">SELECT SIZE</p>
+          <span class="selection-value">EU SIZE</span>
+        </div>
+
+        <div class="sizes">
+          @for (size of availableSizes(); track size) {
+            <button
+              type="button"
+              [class.active]="selectedSize() === size"
+              [attr.aria-pressed]="selectedSize() === size"
+              (click)="selectSize(size)"
+            >
+              {{ size }}
+              @if (selectedSize() === size) {
+                <i class="fa-solid fa-check"></i>
+              }
+            </button>
+          } @empty {
+            <p class="no-sizes">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              NO AVAILABLE SIZES
+            </p>
+          }
+        </div>
+      </div>
+
+      <!-- Product Actions -->
+      <div class="product-actions">
+        <button
+          class="btn main"
+          type="button"
+          [class.adding]="addingToCart()"
+          [disabled]="
+            !selectedVariant() ||
+            !availableSizes().length ||
+            addingToCart()
+          "
+          (click)="addToBag()"
+        >
+          @if (addingToCart()) {
+            <i class="fa-solid fa-check"></i>
+            ADDED TO BAG
+          } @else {
+            <i class="fa-solid fa-bag-shopping"></i>
+            ADD TO BAG
+          }
+        </button>
+
+        <button
+          class="btn back"
+          type="button"
+          (click)="close()"
+        >
+          <i class="fa-solid fa-arrow-left"></i>
+          BACK TO SHOWROOM
+        </button>
+      </div>
+    </section>
+  }
+
+  <!-- Cart Backdrop -->
+  <div
+    class="cart-backdrop"
+    [class.visible]="cartOpen()"
+    (click)="closeCart()"
+  ></div>
+
+  <!-- Cart Drawer -->
+  <aside
+    class="cart-drawer"
+    [class.open]="cartOpen()"
+    [attr.aria-hidden]="!cartOpen()"
+    aria-label="Shopping bag"
+  >
+    <!-- Cart Header -->
+    <div class="cart-header">
+      <div>
+        <p class="cart-eyebrow">
+          <span>STORE</span>
+          <i class="fa-solid fa-circle"></i>
+          YOUR SELECTION
+        </p>
+
+        <h2>
+          YOUR BAG
+          <span>({{ bagCount() }})</span>
+        </h2>
+      </div>
+
+      <button
+        class="cart-close"
+        type="button"
+        aria-label="Close cart"
+        (click)="closeCart()"
+      >
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+
+    <!-- Cart Items -->
+    @if ((cartItems()?.length ?? 0) > 0) {
+      <div class="cart-content">
+
+        <div class="cart-items">
+          @for (item of cartItems(); track item.key) {
+            <article class="cart-item">
+
+              <div class="cart-image">
+                <img
+                  [src]="item.image"
+                  [alt]="item.productName"
+                  loading="lazy"
+                />
+              </div>
+
+              <div class="cart-info">
+                <div class="cart-product-heading">
+                  <h3>{{ item.productName }}</h3>
+
+                  <button
+                    type="button"
+                    class="cart-remove"
+                    aria-label="Remove item"
+                    (click)="removeFromCart(item.key)"
+                  >
+                    <i class="fa-regular fa-trash-can"></i>
+                  </button>
+                </div>
+
+                <p class="cart-color">
+                  <span [style.background]="item.colorCode"></span>
+                  {{ item.color }}
+                </p>
+
+                <p class="cart-size">
+                  SIZE: {{ item.size }}
+                </p>
+
+                <div class="cart-item-bottom">
+                  <div class="quantity-control">
+                    <button
+                      type="button"
+                      aria-label="Decrease quantity"
+                      (click)="decreaseQuantity(item.key)"
+                    >
+                      <i class="fa-solid fa-minus"></i>
+                    </button>
+
+                    <span>{{ item.quantity }}</span>
+
+                    <button
+                      type="button"
+                      aria-label="Increase quantity"
+                      (click)="increaseQuantity(item.key)"
+                    >
+                      <i class="fa-solid fa-plus"></i>
+                    </button>
+                  </div>
+
+                  <strong>
+                    {{ item.price * item.quantity | number }}
+                    <small>LE</small>
+                  </strong>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+
+        <!-- Cart Footer -->
+        <div class="cart-footer">
+          <div class="cart-subtotal">
+            <span>SUBTOTAL</span>
+
+            <strong>
+              {{ cartSubtotal() | number }}
+              <small>LE</small>
+            </strong>
+          </div>
+
+          <p class="cart-note">
+            Shipping and taxes calculated at checkout.
+          </p>
+
+          <button
+            class="checkout-btn"
+            type="button"
+            (click)="checkout()"
+          >
+            <span>CONTINUE TO CHECKOUT</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+
+          <button
+            class="continue-shopping"
+            type="button"
+            (click)="closeCart()"
+          >
+            <i class="fa-solid fa-arrow-left"></i>
+            CONTINUE SHOPPING
+          </button>
+        </div>
+      </div>
+    } @else {
+      <!-- Empty Cart -->
+      <div class="cart-empty">
+        <div class="empty-icon">
+          <i class="fa-solid fa-bag-shopping"></i>
+        </div>
+
+        <p class="empty-eyebrow">YOUR NEXT FAVORITE PAIR</p>
+
+        <h3>YOUR BAG IS EMPTY</h3>
+
+        <p>
+          Discover your next favorite silhouette.
+        </p>
+
+        <button
+          type="button"
+          (click)="closeCart()"
+        >
+          EXPLORE COLLECTION
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    }
+  </aside>
+</div>

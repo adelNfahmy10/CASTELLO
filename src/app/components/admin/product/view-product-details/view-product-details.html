@@ -1,0 +1,309 @@
+
+<main class="product-details-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <div class="breadcrumb">
+        <a routerLink="/admin/products">Products</a>
+        <span>/</span>
+        <span>Product Details</span>
+      </div>
+
+      <div class="header-title">
+        <div>
+          <span class="eyebrow">PRODUCT MANAGEMENT</span>
+          <h1>Product Details</h1>
+          <p>View product information, colors and available sizes.</p>
+        </div>
+
+        <a class="back-button" routerLink="/admin/products/view">
+          <span class="back-icon">←</span>
+          Back to Products
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Loading -->
+  @if (loading()) {
+    <section class="state-container">
+      <div class="loader"></div>
+      <h3>Loading product details</h3>
+      <p>Please wait while we prepare the product information.</p>
+    </section>
+  }
+
+  <!-- Error -->
+  @else if (errorMessage() || !product()) {
+    <section class="state-container error-state">
+      <div class="state-icon">!</div>
+      <h3>Product unavailable</h3>
+      <p>{{ errorMessage() }}</p>
+
+      <a routerLink="/admin/products" class="primary-button">
+        Back to Products
+      </a>
+    </section>
+  }
+
+  @else {
+    <div class="details-content">
+
+      <!-- Product Overview -->
+      <section class="product-overview">
+
+        <!-- Gallery -->
+        <div class="gallery-card">
+          <div class="gallery-main">
+            <span class="gallery-label">PRODUCT PREVIEW</span>
+
+            @if (selectedImage()) {
+              <img
+                [src]="selectedImage()"
+                [alt]="product()!.n"
+                (error)="onImageError($event)"
+              />
+            } @else {
+              <div class="image-placeholder">
+                <span>NO IMAGE</span>
+              </div>
+            }
+
+            <span class="image-counter">
+              {{ galleryImages().length }} IMAGES
+            </span>
+          </div>
+
+          @if (galleryImages().length > 1) {
+            <div class="gallery-thumbnails">
+              @for (image of galleryImages(); track image) {
+                <button
+                  type="button"
+                  class="thumbnail"
+                  [class.active]="selectedImage() === image"
+                  (click)="selectImage(image)"
+                  aria-label="Select product image"
+                >
+                  <img
+                    [src]="image"
+                    [alt]="product()!.n"
+                    (error)="onImageError($event)"
+                  />
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Product Information -->
+        <div class="product-info-card">
+
+          <div class="product-info-top">
+            <span class="product-category">FOOTWEAR COLLECTION</span>
+
+            <span class="product-id">
+              ID: {{ product()!.id }}
+            </span>
+          </div>
+
+          <div class="product-heading">
+            <div>
+              <span class="brand-name">{{ brandName() }}</span>
+              <h2>{{ product()!.n }}</h2>
+              <p class="product-subtitle">{{ product()!.t }}</p>
+            </div>
+
+            <span class="product-status">
+              <span></span>
+              Active
+            </span>
+          </div>
+
+          <div class="price-block">
+            <span class="price-label">Selling Price</span>
+
+            <div class="price-value">
+              <strong>{{ product()!.p | number:'1.0-2' }}</strong>
+              <span>EGP</span>
+            </div>
+          </div>
+
+          <div class="info-divider"></div>
+
+          <div class="description-block">
+            <span class="section-label">PRODUCT DESCRIPTION</span>
+            <p>
+              {{ product()!.d || 'No product description has been added yet.' }}
+            </p>
+          </div>
+
+          <div class="product-stats">
+            <div class="stat-item">
+              <span class="stat-number">{{ totalVariants() }}</span>
+              <span class="stat-label">Color Variants</span>
+            </div>
+
+            <div class="stat-item">
+              <span class="stat-number">{{ totalSizes() }}</span>
+              <span class="stat-label">Unique Sizes</span>
+            </div>
+
+            <div class="stat-item">
+              <span class="stat-number">{{ galleryImages().length }}</span>
+              <span class="stat-label">Images</span>
+            </div>
+          </div>
+
+          <div class="product-actions">
+            <a
+              class="edit-button"
+              [routerLink]="['/admin/products/update-product', product()!.id]"
+            >
+              <span>✎</span>
+              Edit Product
+            </a>
+
+            <a class="secondary-button" routerLink="/admin/products/view">
+              View All Products
+            </a>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- Variants Section -->
+      <section class="variants-section">
+
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">PRODUCT CONFIGURATION</span>
+            <h2>Color Variants</h2>
+            <p>Explore the available colors and their sizes.</p>
+          </div>
+
+          <span class="variant-count">
+            {{ totalVariants() }} VARIANTS
+          </span>
+        </div>
+
+        @if (product()!.variants?.length) {
+
+          <!-- Variant Selector -->
+          <div class="variant-selector">
+            @for (variant of product()!.variants; track variant.id) {
+              <button
+                type="button"
+                class="variant-option"
+                [class.active]="selectedVariantId() === variant.id"
+                (click)="selectVariant(variant)"
+              >
+                <span
+                  class="color-dot"
+                  [style.backgroundColor]="getColorCode(variant)"
+                ></span>
+
+                <span>{{ getColorName(variant) }}</span>
+
+                @if (selectedVariantId() === variant.id) {
+                  <span class="selected-check">✓</span>
+                }
+              </button>
+            }
+          </div>
+
+          <!-- Selected Variant Details -->
+          @if (selectedVariant(); as variant) {
+            <div class="selected-variant-card">
+
+              <div class="selected-variant-header">
+                <div class="selected-color">
+                  <span
+                    class="large-color-dot"
+                    [style.backgroundColor]="getColorCode(variant)"
+                  ></span>
+
+                  <div>
+                    <span class="section-label">SELECTED COLOR</span>
+                    <h3>{{ getColorName(variant) }}</h3>
+                  </div>
+                </div>
+
+                <span class="color-code">
+                  {{ getColorCode(variant) }}
+                </span>
+              </div>
+
+              <div class="variant-content">
+
+                <div class="variant-gallery">
+                  @if (getVariantImages(variant).length) {
+                    @for (
+                      image of getVariantImages(variant);
+                      track image;
+                      let i = $index
+                    ) {
+                      <button
+                        type="button"
+                        class="variant-image"
+                        [class.active]="selectedImage() === image"
+                        (click)="selectImage(image)"
+                        [attr.aria-label]="'View variant image ' + (i + 1)"
+                      >
+                        <img
+                          [src]="image"
+                          [alt]="getColorName(variant)"
+                          (error)="onImageError($event)"
+                        />
+                      </button>
+                    }
+                  } @else {
+                    <div class="no-variant-images">
+                      No images available for this color.
+                    </div>
+                  }
+                </div>
+
+                <div class="sizes-block">
+                  <div class="sizes-heading">
+                    <div>
+                      <span class="section-label">AVAILABLE SIZES</span>
+                      <h3>Size Selection</h3>
+                    </div>
+
+                    <span class="sizes-total">
+                      {{ getVariantSizes(variant).length }} SIZES
+                    </span>
+                  </div>
+
+                  @if (getVariantSizes(variant).length) {
+                    <div class="sizes-list">
+                      @for (size of getVariantSizes(variant); track size) {
+                        <span class="size-chip">{{ size }}</span>
+                      }
+                    </div>
+                  } @else {
+                    <p class="no-sizes">
+                      No sizes have been added to this color yet.
+                    </p>
+                  }
+                </div>
+
+              </div>
+            </div>
+          }
+
+        } @else {
+          <div class="empty-variants">
+            <div class="empty-icon">◇</div>
+            <h3>No color variants</h3>
+            <p>This product doesn't have any color variants yet.</p>
+          </div>
+        }
+
+      </section>
+
+    </div>
+  }
+
+</main>

@@ -1,0 +1,444 @@
+
+<div class="brand-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-content">
+      <a routerLink="/admin/brands/view" class="back-link">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to Brands
+      </a>
+
+      <div class="heading">
+        <span class="eyebrow">STORE / BRAND MANAGEMENT</span>
+
+        <h1>
+          {{ isEditMode() ? 'Edit Brand' : 'Create New Brand' }}
+        </h1>
+
+        <p>
+          {{
+            isEditMode()
+              ? 'Update your brand information and visual identity.'
+              : 'Add a new brand and give it a unique identity in your store.'
+          }}
+        </p>
+      </div>
+    </div>
+
+    <div class="header-icon">
+      <i class="fa-solid fa-copyright"></i>
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <span class="loader"></span>
+      <p>Loading brand information...</p>
+    </div>
+  } @else {
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="brand-form">
+
+      <div class="form-layout">
+
+        <!-- Main Form -->
+        <div class="main-column">
+
+          <!-- Basic Information -->
+          <section class="form-card">
+            <div class="card-heading">
+              <div class="heading-icon">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </div>
+
+              <div>
+                <h2>Basic Information</h2>
+                <p>Enter your brand details.</p>
+              </div>
+            </div>
+
+            <div class="fields-grid">
+
+              <!-- Brand Name -->
+              <div class="field-group full-width">
+                <label for="brandName">
+                  Brand Name <span>*</span>
+                </label>
+
+                <input
+                  id="brandName"
+                  type="text"
+                  formControlName="name"
+                  placeholder="e.g. Nike, Adidas, Puma"
+                  [class.invalid]="
+                    form.controls.name.touched &&
+                    form.controls.name.invalid
+                  "
+                />
+
+                @if (
+                  form.controls.name.touched &&
+                  form.controls.name.hasError('required')
+                ) {
+                  <small class="error-message">
+                    Brand name is required.
+                  </small>
+                }
+
+                @if (
+                  form.controls.name.touched &&
+                  form.controls.name.hasError('minlength')
+                ) {
+                  <small class="error-message">
+                    Brand name must contain at least 2 characters.
+                  </small>
+                }
+              </div>
+
+              <!-- Brand Slug -->
+              <div class="field-group full-width">
+                <label for="brandSlug">
+                  Brand Slug <span>*</span>
+                </label>
+
+                <div class="slug-input">
+                  <span>store.com/brands/</span>
+
+                  <input
+                    id="brandSlug"
+                    type="text"
+                    formControlName="slug"
+                    (input)="onSlugChange()"
+                    placeholder="brand-name"
+                    [class.invalid]="
+                      form.controls.slug.touched &&
+                      form.controls.slug.invalid
+                    "
+                  />
+                </div>
+
+                <small class="field-hint">
+                  Automatically generated from the brand name. You can edit it.
+                </small>
+
+                @if (
+                  form.controls.slug.touched &&
+                  form.controls.slug.invalid
+                ) {
+                  <small class="error-message">
+                    Please enter a valid brand slug.
+                  </small>
+                }
+              </div>
+
+              <!-- Description -->
+              <div class="field-group full-width">
+                <label for="description">
+                  Description
+                  <small>Optional</small>
+                </label>
+
+                <textarea
+                  id="description"
+                  formControlName="description"
+                  rows="5"
+                  maxlength="300"
+                  placeholder="Write a short description about this brand..."
+                ></textarea>
+
+                <div class="field-hint description-counter">
+                  <span>Tell customers more about this brand.</span>
+                  <span>
+                    {{ form.controls.description.value?.length || 0 }}/300
+                  </span>
+                </div>
+              </div>
+
+            </div>
+          </section>
+
+          <!-- Brand Logo -->
+          <section class="form-card">
+
+            <div class="card-heading">
+              <div class="heading-icon">
+                <i class="fa-regular fa-image"></i>
+              </div>
+
+              <div>
+                <h2>Brand Logo</h2>
+                <p>Upload your official brand logo.</p>
+              </div>
+            </div>
+
+            <div class="image-upload-grid">
+
+              <div class="upload-section">
+
+                <div class="upload-label">
+                  <label>
+                    Brand Logo <span>*</span>
+                  </label>
+
+                  <span>Square image recommended</span>
+                </div>
+
+                <label
+                  class="upload-box logo-upload"
+                  [class.has-image]="logoPreview()"
+                >
+
+                  @if (logoPreview()) {
+
+                    <img
+                      [src]="logoPreview()"
+                      alt="Brand logo preview"
+                      class="logo-preview"
+                    />
+
+                    <span class="change-image">
+                      <i class="fa-solid fa-camera"></i>
+                      Change Logo
+                    </span>
+
+                  } @else {
+
+                    <div class="upload-placeholder">
+                      <i class="fa-solid fa-cloud-arrow-up"></i>
+
+                      <strong>Upload Brand Logo</strong>
+
+                      <span>PNG, JPG or WEBP</span>
+
+                      <small>Maximum size 5 MB</small>
+                    </div>
+
+                  }
+
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    (change)="onFileSelected($event, 'logo')"
+                  />
+
+                </label>
+
+                @if (logoPreview()) {
+                  <button
+                    type="button"
+                    class="remove-image"
+                    (click)="removeImage('logo')"
+                  >
+                    <i class="fa-regular fa-trash-can"></i>
+                    Remove logo
+                  </button>
+                }
+
+                @if (
+                  form.controls.logo.touched &&
+                  form.controls.logo.invalid &&
+                  !logoPreview()
+                ) {
+                  <small class="error-message">
+                    Brand logo is required.
+                  </small>
+                }
+
+              </div>
+
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="side-column">
+
+          <!-- Visibility -->
+          <section class="form-card status-card">
+
+            <div class="card-heading">
+              <div class="heading-icon">
+                <i class="fa-solid fa-sliders"></i>
+              </div>
+
+              <div>
+                <h2>Visibility</h2>
+                <p>Control brand availability.</p>
+              </div>
+            </div>
+
+            <label class="status-toggle">
+
+              <div>
+                <strong>Active Brand</strong>
+
+                <span>
+                  Make this brand available in your store.
+                </span>
+              </div>
+
+              <input
+                type="checkbox"
+                formControlName="isActive"
+              />
+
+              <span class="toggle-switch"></span>
+
+            </label>
+
+            <div class="status-note">
+              <i class="fa-solid fa-circle-info"></i>
+
+              Inactive brands will not appear in the public storefront.
+            </div>
+
+          </section>
+
+          <!-- Brand Preview -->
+          <section class="form-card preview-card">
+
+            <div class="card-heading">
+              <div class="heading-icon">
+                <i class="fa-regular fa-eye"></i>
+              </div>
+
+              <div>
+                <h2>Brand Preview</h2>
+                <p>Visual preview of your brand.</p>
+              </div>
+            </div>
+
+            <div class="brand-preview">
+
+              <!-- Logo Preview -->
+              <div class="preview-logo">
+
+                @if (logoPreview()) {
+
+                  <img
+                    [src]="logoPreview()"
+                    alt="Brand Logo"
+                  />
+
+                } @else {
+
+                  <i class="fa-solid fa-copyright"></i>
+
+                }
+
+              </div>
+
+              <!-- Brand Information -->
+              <div class="preview-info">
+
+                <h3>
+                  {{ form.controls.name.value || 'Brand Name' }}
+                </h3>
+
+                <p>
+                  {{
+                    form.controls.description.value ||
+                    'Brand description will appear here.'
+                  }}
+                </p>
+
+                <span
+                  class="preview-status"
+                  [class.inactive]="!form.controls.isActive.value"
+                >
+                  <i class="fa-solid fa-circle"></i>
+
+                  {{ form.controls.isActive.value ? 'Active' : 'Inactive' }}
+                </span>
+
+              </div>
+
+            </div>
+
+          </section>
+
+          <!-- Helpful Tip -->
+          <section class="tips-card">
+
+            <div class="tips-icon">
+              <i class="fa-regular fa-lightbulb"></i>
+            </div>
+
+            <div>
+              <strong>Quick Tip</strong>
+
+              <p>
+                Use a high-quality logo with a transparent background
+                for the best appearance across your store.
+              </p>
+            </div>
+
+          </section>
+
+        </aside>
+
+      </div>
+
+      <!-- Upload Progress -->
+      @if (isUploading() && uploadProgress() > 0) {
+
+        <div class="upload-progress">
+
+          <div class="progress-info">
+            <span>Uploading brand logo...</span>
+
+            <strong>{{ uploadProgress() }}%</strong>
+          </div>
+
+          <div class="progress-track">
+            <div
+              class="progress-bar"
+              [style.width.%]="uploadProgress()"
+            ></div>
+          </div>
+
+        </div>
+
+      }
+
+      <!-- Form Actions -->
+      <div class="form-actions">
+
+        <a
+          routerLink="/admin/brands/view"
+          class="cancel-button"
+        >
+          Cancel
+        </a>
+
+        <button
+          type="submit"
+          class="save-button"
+          [disabled]="isSaving()"
+        >
+
+          @if (isSaving()) {
+
+            <span class="button-loader"></span>
+
+            {{ isUploading() ? 'Uploading...' : 'Saving...' }}
+
+          } @else {
+
+            <i class="fa-solid fa-check"></i>
+
+            {{ isEditMode() ? 'Save Changes' : 'Create Brand' }}
+
+          }
+
+        </button>
+
+      </div>
+
+    </form>
+
+  }
+
+</div>

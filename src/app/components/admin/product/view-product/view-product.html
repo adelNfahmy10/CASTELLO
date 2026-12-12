@@ -1,0 +1,526 @@
+
+<main class="products-page">
+
+  <!-- HEADER -->
+  <header class="page-header">
+
+    <div class="breadcrumb">
+      <span>STORE</span>
+      <i class="fa-solid fa-chevron-right"></i>
+      <span>Catalog</span>
+      <i class="fa-solid fa-chevron-right"></i>
+      <strong>Products</strong>
+    </div>
+
+    <div class="header-main">
+      <div>
+        <span class="eyebrow">INVENTORY MANAGEMENT</span>
+        <h1>Product Catalog</h1>
+        <p>Manage your footwear products, brands and variations.</p>
+      </div>
+
+      <a routerLink="/admin/products/add" class="primary-btn">
+        <i class="fa-solid fa-plus"></i>
+        Add Product
+      </a>
+    </div>
+
+  </header>
+
+  <!-- OVERVIEW -->
+  <section class="overview-grid">
+
+    <article class="overview-card">
+      <div class="overview-top">
+        <span>Total Products</span>
+        <span class="overview-icon green">
+          <i class="fa-solid fa-boxes-stacked"></i>
+        </span>
+      </div>
+
+      <strong>{{ totalProducts() }}</strong>
+      <small>Products in catalog</small>
+    </article>
+
+    <article class="overview-card">
+      <div class="overview-top">
+        <span>Brands</span>
+        <span class="overview-icon purple">
+          <i class="fa-solid fa-tags"></i>
+        </span>
+      </div>
+
+      <strong>{{ totalBrands() }}</strong>
+      <small>Unique brands</small>
+    </article>
+
+    <article class="overview-card">
+      <div class="overview-top">
+        <span>Color Variants</span>
+        <span class="overview-icon orange">
+          <i class="fa-solid fa-palette"></i>
+        </span>
+      </div>
+
+      <strong>{{ totalVariants() }}</strong>
+      <small>Available variations</small>
+    </article>
+
+    <article class="overview-card">
+      <div class="overview-top">
+        <span>Unique Sizes</span>
+        <span class="overview-icon blue">
+          <i class="fa-solid fa-ruler-combined"></i>
+        </span>
+      </div>
+
+      <strong>{{ totalSizes() }}</strong>
+      <small>Across all products</small>
+    </article>
+
+  </section>
+
+  <!-- PRICE OVERVIEW -->
+  <section class="insights-panel">
+
+    <div class="insights-heading">
+      <div>
+        <span class="eyebrow">CATALOG INSIGHTS</span>
+        <h2>Price Overview</h2>
+      </div>
+
+      <span class="insights-note">
+        Based on current products
+      </span>
+    </div>
+
+    <div class="price-insights">
+
+      <div class="price-insight">
+        <span>Average Price</span>
+        <strong>
+          {{ averagePrice() | number:'1.0-0' }}
+          <small>EGP</small>
+        </strong>
+      </div>
+
+      <div class="insight-divider"></div>
+
+      <div class="price-insight">
+        <span>Lowest Price</span>
+        <strong>
+          {{ minimumPrice() | number:'1.0-0' }}
+          <small>EGP</small>
+        </strong>
+      </div>
+
+      <div class="insight-divider"></div>
+
+      <div class="price-insight">
+        <span>Highest Price</span>
+        <strong>
+          {{ maximumPrice() | number:'1.0-0' }}
+          <small>EGP</small>
+        </strong>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- CATALOG -->
+  <section class="catalog-panel">
+
+    <div class="catalog-heading">
+      <div>
+        <span class="eyebrow">STORE INVENTORY</span>
+        <h2>All Products</h2>
+        <p>Review and manage your footwear collection.</p>
+      </div>
+
+      <span class="result-count">
+        {{ filteredProducts().length }} RESULTS
+      </span>
+    </div>
+
+    <!-- FILTERS -->
+    <div class="filters-panel">
+
+      <div class="search-field">
+        <i class="fa-solid fa-magnifying-glass"></i>
+
+        <input
+          type="search"
+          placeholder="Search by product, brand or ID..."
+          [value]="searchTerm()"
+          (input)="onSearchChange($event)"
+        />
+
+        @if (searchTerm()) {
+          <button
+            type="button"
+            aria-label="Clear search"
+            (click)="searchTerm.set(''); currentPage.set(1)"
+          >
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        }
+      </div>
+
+      <div class="filter-field">
+        <label for="brand-filter">Brand</label>
+
+        <select
+          id="brand-filter"
+          [value]="selectedBrand()"
+          (change)="onBrandChange($event)"
+        >
+          <option value="all">All Brands</option>
+
+          @for (brand of brands(); track brand) {
+            <option [value]="brand">{{ brand }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="sort-filter">Sort By</label>
+
+        <select
+          id="sort-filter"
+          [value]="sortOption()"
+          (change)="onSortChange($event)"
+        >
+          <option value="default">Default Order</option>
+          <option value="name-asc">Name: A – Z</option>
+          <option value="name-desc">Name: Z – A</option>
+          <option value="price-low">Price: Low to High</option>
+          <option value="price-high">Price: High to Low</option>
+        </select>
+      </div>
+
+      <div class="price-filter">
+        <label>Price Range (EGP)</label>
+
+        <div class="price-inputs">
+          <input
+            type="number"
+            min="0"
+            placeholder="Min"
+            [value]="minPrice() ?? ''"
+            (input)="onMinPriceChange($event)"
+          />
+
+          <span>—</span>
+
+          <input
+            type="number"
+            min="0"
+            placeholder="Max"
+            [value]="maxPrice() ?? ''"
+            (input)="onMaxPriceChange($event)"
+          />
+        </div>
+      </div>
+
+      @if (hasActiveFilters()) {
+        <button
+          type="button"
+          class="clear-filters"
+          (click)="clearFilters()"
+        >
+          <i class="fa-solid fa-rotate-left"></i>
+          Clear
+        </button>
+      }
+
+    </div>
+
+    @if (invalidPriceRange()) {
+      <div class="filter-warning">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        Minimum price cannot be greater than maximum price.
+      </div>
+    }
+
+    <!-- TABLE TOOLBAR -->
+    <div class="table-toolbar">
+      <span>
+        Showing
+        <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong>
+        of
+        <strong>{{ filteredProducts().length }}</strong>
+        products
+      </span>
+
+      <div class="page-size">
+        <label for="page-size">Rows</label>
+
+        <select
+          id="page-size"
+          [value]="pageSize()"
+          (change)="onPageSizeChange($event)"
+        >
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    @if (loading()) {
+      <div class="table-state">
+        <span class="loader"></span>
+        <h3>Loading catalog</h3>
+        <p>Fetching your products...</p>
+      </div>
+    }
+
+    <!-- ERROR -->
+    @else if (errorMessage()) {
+      <div class="table-state">
+        <i class="fa-solid fa-triangle-exclamation state-error-icon"></i>
+
+        <h3>Something went wrong</h3>
+        <p>{{ errorMessage() }}</p>
+
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="loadProducts()"
+        >
+          <i class="fa-solid fa-rotate-right"></i>
+          Try Again
+        </button>
+      </div>
+    }
+
+    <!-- EMPTY -->
+    @else if (filteredProducts().length === 0) {
+      <div class="table-state">
+        <i class="fa-solid fa-box-open state-empty-icon"></i>
+
+        <h3>
+          {{ products().length ? 'No matching products' : 'No products yet' }}
+        </h3>
+
+        <p>
+          {{
+            products().length
+              ? 'Try changing your search or filters.'
+              : 'Add your first product to start building your catalog.'
+          }}
+        </p>
+
+        @if (products().length) {
+          <button
+            type="button"
+            class="secondary-btn"
+            (click)="clearFilters()"
+          >
+            <i class="fa-solid fa-filter-circle-xmark"></i>
+            Clear Filters
+          </button>
+        } @else {
+          <a routerLink="/admin/products/add" class="secondary-btn">
+            <i class="fa-solid fa-plus"></i>
+            Add Product
+          </a>
+        }
+      </div>
+    }
+
+    <!-- PRODUCTS TABLE -->
+    @else {
+
+      <div class="table-scroll">
+        <table class="products-table">
+
+          <thead>
+            <tr>
+              <th class="product-column">PRODUCT</th>
+              <th>BRAND</th>
+              <th>PRICE</th>
+              <th>COLORS</th>
+              <th>SIZES</th>
+              <th>VARIANTS</th>
+              <th class="actions-column">ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (product of paginatedProducts(); track product.id) {
+              <tr>
+
+                <!-- PRODUCT -->
+                <td>
+                  <div class="product-cell">
+
+                    <div class="table-product-image">
+                      @if (getProductImage(product)) {
+                        <img
+                          [src]="getProductImage(product)"
+                          [alt]="product.n || 'Product image'"
+                          loading="lazy"
+                          (error)="onImageError($event)"
+                        />
+                      } @else {
+                        <i class="fa-solid fa-shoe-prints"></i>
+                      }
+                    </div>
+
+                    <div class="product-cell-info">
+                      <strong>{{ product.n || 'Unnamed Product' }}</strong>
+                      <span>{{ product.t || 'No subtitle' }}</span>
+                      <small>{{ product.id }}</small>
+                    </div>
+
+                  </div>
+                </td>
+
+                <!-- BRAND -->
+                <td>
+                  @if (product.brandName) {
+                    <span class="brand-label">
+                      {{ product.brandName }}
+                    </span>
+                  } @else {
+                    <span class="unassigned-label">Unassigned</span>
+                  }
+                </td>
+
+                <!-- PRICE -->
+                <td>
+                  <strong class="table-price">
+                    {{ product.p | number:'1.0-0' }}
+                    <small>EGP</small>
+                  </strong>
+                </td>
+
+                <!-- COLORS -->
+                <td>
+                  <div class="color-list">
+                    @for (variant of getColors(product); track variant.id) {
+                      <span
+                        class="color-swatch"
+                        [style.background-color]="variant.colorCode || '#ddd'"
+                        [title]="variant.name"
+                      ></span>
+                    }
+
+                    @if (getExtraColorsCount(product) > 0) {
+                      <span class="more-colors">
+                        +{{ getExtraColorsCount(product) }}
+                      </span>
+                    }
+                  </div>
+                </td>
+
+                <!-- SIZES -->
+                <td>
+                  <span class="table-number">
+                    {{ getSizesCount(product) }}
+                  </span>
+                </td>
+
+                <!-- VARIANTS -->
+                <td>
+                  <span class="variant-count">
+                    {{ getVariantCount(product) }}
+                  </span>
+                </td>
+
+                <!-- ACTIONS -->
+                <td>
+                  <div class="action-buttons">
+
+                    <a
+                      [routerLink]="['/admin/products/details', product.id]"
+                      class="action-btn view-btn"
+                      title="View Details"
+                      aria-label="View details"
+                    >
+                      <i class="fa-regular fa-eye"></i>
+                    </a>
+
+                    <a
+                      [routerLink]="['/admin/products/update-product', product.id]"
+                      class="action-btn edit-btn"
+                      title="Edit Product"
+                      aria-label="Edit product"
+                    >
+                      <i class="fa-solid fa-pen"></i>
+                    </a>
+
+                    <button
+                      type="button"
+                      class="action-btn delete-btn"
+                      title="Delete Product"
+                      aria-label="Delete product"
+                      [disabled]="deletingId() === product.id"
+                      (click)="deleteProduct(product)"
+                    >
+                      @if (deletingId() === product.id) {
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                      } @else {
+                        <i class="fa-regular fa-trash-can"></i>
+                      }
+                    </button>
+
+                  </div>
+                </td>
+
+              </tr>
+            }
+          </tbody>
+
+        </table>
+      </div>
+
+      <!-- PAGINATION -->
+      <footer class="pagination-footer">
+
+        <span>
+          Page {{ currentPage() }} of {{ totalPages() }}
+        </span>
+
+        <div class="pagination-actions">
+
+          <button
+            type="button"
+            [disabled]="currentPage() === 1"
+            (click)="goToPage(currentPage() - 1)"
+            aria-label="Previous page"
+          >
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+
+          @for (page of pages(); track page) {
+            <button
+              type="button"
+              [class.active]="currentPage() === page"
+              (click)="goToPage(page)"
+            >
+              {{ page }}
+            </button>
+          }
+
+          <button
+            type="button"
+            [disabled]="currentPage() === totalPages()"
+            (click)="goToPage(currentPage() + 1)"
+            aria-label="Next page"
+          >
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+
+        </div>
+
+      </footer>
+
+    }
+
+  </section>
+
+</main>

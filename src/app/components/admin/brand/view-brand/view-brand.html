@@ -1,0 +1,364 @@
+
+<div class="brands-page">
+
+  <!-- Header -->
+  <header class="page-header">
+
+    <div class="header-content">
+
+      <span class="eyebrow">STORE / BRAND MANAGEMENT</span>
+
+      <h1>Brands</h1>
+
+      <p>
+        Manage your store brands, update their information and control visibility.
+      </p>
+
+    </div>
+
+    <a
+      routerLink="/admin/brands/add"
+      class="add-brand-button"
+    >
+      <i class="fa-solid fa-plus"></i>
+      Add New Brand
+    </a>
+
+  </header>
+
+  <!-- Statistics -->
+  <section class="stats-grid">
+
+    <div class="stat-card">
+
+      <div class="stat-icon total-icon">
+        <i class="fa-solid fa-copyright"></i>
+      </div>
+
+      <div class="stat-info">
+        <span>Total Brands</span>
+        <strong>{{ totalBrands() }}</strong>
+      </div>
+
+    </div>
+
+    <div class="stat-card">
+
+      <div class="stat-icon active-icon">
+        <i class="fa-solid fa-circle-check"></i>
+      </div>
+
+      <div class="stat-info">
+        <span>Active Brands</span>
+        <strong>{{ activeBrands() }}</strong>
+      </div>
+
+    </div>
+
+    <div class="stat-card">
+
+      <div class="stat-icon inactive-icon">
+        <i class="fa-solid fa-circle-pause"></i>
+      </div>
+
+      <div class="stat-info">
+        <span>Inactive Brands</span>
+        <strong>{{ inactiveBrands() }}</strong>
+      </div>
+
+    </div>
+
+  </section>
+
+  <!-- Brands Container -->
+  <section class="brands-container">
+
+    <!-- Toolbar -->
+    <div class="brands-toolbar">
+
+      <div class="toolbar-title">
+        <h2>All Brands</h2>
+        <p>View and manage all brands in your store.</p>
+      </div>
+
+      <div class="toolbar-actions">
+
+        <!-- Search -->
+        <div class="search-box">
+
+          <i class="fa-solid fa-magnifying-glass"></i>
+
+          <input
+            type="text"
+            placeholder="Search brands..."
+            [value]="searchTerm()"
+            (input)="searchTerm.set($any($event.target).value)"
+          />
+
+          @if (searchTerm()) {
+            <button
+              type="button"
+              class="clear-search"
+              aria-label="Clear search"
+              (click)="clearSearch()"
+            >
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          }
+
+        </div>
+
+        <!-- Filters -->
+        <div class="filter-tabs">
+
+          <button
+            type="button"
+            [class.active]="activeFilter() === 'all'"
+            (click)="setFilter('all')"
+          >
+            All
+            <span>{{ totalBrands() }}</span>
+          </button>
+
+          <button
+            type="button"
+            [class.active]="activeFilter() === 'active'"
+            (click)="setFilter('active')"
+          >
+            Active
+          </button>
+
+          <button
+            type="button"
+            [class.active]="activeFilter() === 'inactive'"
+            (click)="setFilter('inactive')"
+          >
+            Inactive
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- Loading -->
+    @if (isLoading()) {
+
+      <div class="loading-state">
+
+        <span class="loader"></span>
+
+        <h3>Loading Brands</h3>
+
+        <p>Please wait while we load your brands.</p>
+
+      </div>
+
+    } @else {
+
+      <!-- Empty State -->
+      @if (filteredBrands().length === 0) {
+
+        <div class="empty-state">
+
+          <div class="empty-icon">
+            <i class="fa-solid fa-copyright"></i>
+          </div>
+
+          @if (brands().length === 0) {
+
+            <h3>No Brands Yet</h3>
+
+            <p>
+              Start building your store identity by adding your first brand.
+            </p>
+
+            <a
+              routerLink="/admin/brands/add"
+              class="empty-action"
+            >
+              <i class="fa-solid fa-plus"></i>
+              Add Your First Brand
+            </a>
+
+          } @else {
+
+            <h3>No Matching Brands</h3>
+
+            <p>
+              We couldn't find any brands matching your search or filter.
+            </p>
+
+            <button
+              type="button"
+              class="reset-button"
+              (click)="clearSearch(); setFilter('all')"
+            >
+              Reset Filters
+            </button>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <!-- Table -->
+        <div class="table-wrapper">
+
+          <table class="brands-table">
+
+            <thead>
+              <tr>
+                <th>Brand</th>
+                <th>Slug</th>
+                <th>Status</th>
+                <th>Date Added</th>
+                <th class="actions-heading">Actions</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              @for (
+                brand of filteredBrands();
+                track trackBrand($index, brand)
+              ) {
+
+                <tr>
+
+                  <!-- Brand -->
+                  <td>
+                    <div class="brand-cell">
+
+                      <div class="brand-logo">
+
+                        @if (brand.logo) {
+
+                          <img
+                            [src]="brand.logo"
+                            [alt]="brand.name + ' logo'"
+                            loading="lazy"
+                          />
+
+                        } @else {
+
+                          <i class="fa-solid fa-copyright"></i>
+
+                        }
+
+                      </div>
+
+                      <div class="brand-details">
+
+                        <strong>{{ brand.name }}</strong>
+
+                        <span>
+                          {{ brand.description || 'No description provided' }}
+                        </span>
+
+                      </div>
+
+                    </div>
+                  </td>
+
+                  <!-- Slug -->
+                  <td>
+                    <span class="brand-slug">
+                      /brands/{{ brand.slug }}
+                    </span>
+                  </td>
+
+                  <!-- Status -->
+                  <td>
+
+                    <span
+                      class="status-badge"
+                      [class.inactive]="!brand.isActive"
+                    >
+                      <i class="fa-solid fa-circle"></i>
+
+                      {{ brand.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+
+                  </td>
+
+                  <!-- Date -->
+                  <td>
+                    <span class="date-cell">
+                      {{ toDate(brand.createdAt) | date:'dd MMM yyyy' }}
+                    </span>
+                  </td>
+
+                  <!-- Actions -->
+                  <td>
+
+                    <div class="action-buttons">
+
+                      <a
+                        class="action-button edit-button"
+                        [routerLink]="['/admin/brands/add']"
+                        [queryParams]="{ id: brand.id }"
+                        title="Edit Brand"
+                        aria-label="Edit Brand"
+                      >
+                        <i class="fa-regular fa-pen-to-square"></i>
+                      </a>
+
+                      <button
+                        type="button"
+                        class="action-button delete-button"
+                        title="Delete Brand"
+                        aria-label="Delete Brand"
+                        [disabled]="deletingId() === brand.id"
+                        (click)="deleteBrand(brand)"
+                      >
+
+                        @if (deletingId() === brand.id) {
+                          <span class="button-loader"></span>
+                        } @else {
+                          <i class="fa-regular fa-trash-can"></i>
+                        }
+
+                      </button>
+
+                    </div>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <!-- Table Footer -->
+        <div class="table-footer">
+
+          <span>
+            Showing
+            <strong>{{ filteredBrands().length }}</strong>
+            of
+            <strong>{{ totalBrands() }}</strong>
+            brands
+          </span>
+
+          <span class="footer-note">
+            <i class="fa-solid fa-shield-halved"></i>
+            Store brand management
+          </span>
+
+        </div>
+
+      }
+
+    }
+
+  </section>
+
+</div>

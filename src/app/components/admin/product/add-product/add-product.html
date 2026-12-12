@@ -1,0 +1,888 @@
+
+<div class="add-product-page" dir="ltr">
+
+  <!-- PAGE HEADER -->
+  <header class="page-header">
+    <div class="header-content">
+
+      <div class="breadcrumb">
+        <span>STORE</span>
+        <i class="fa-solid fa-chevron-right"></i>
+        <span>Inventory</span>
+        <i class="fa-solid fa-chevron-right"></i>
+        <strong>{{ isEditMode() ? 'Update Product' : 'Add Product' }}</strong>
+      </div>
+
+      <div class="eyebrow">
+        <span class="eyebrow-dot"></span>
+        PRODUCT MANAGEMENT
+      </div>
+
+      <h1>
+        {{ isEditMode() ? 'Update Product' : 'Add New Product' }}
+      </h1>
+
+      <p class="header-description">
+        {{
+          isEditMode()
+            ? 'Edit product details, manage variations and update your STORE collection.'
+            : 'Create a product, organize its variations and prepare it for your STORE collection.'
+        }}
+      </p>
+    </div>
+
+    <div class="header-art">
+      <span class="art-number">{{ isEditMode() ? '02' : '01' }}</span>
+
+      <div class="art-icon">
+        <i
+          class="fa-solid"
+          [class.fa-box-open]="!isEditMode()"
+          [class.fa-pen-to-square]="isEditMode()"
+        ></i>
+      </div>
+
+      <span class="art-caption">
+        {{ isEditMode() ? 'EDIT COLLECTION' : 'NEW COLLECTION' }}
+      </span>
+
+      <div class="art-circle"></div>
+    </div>
+  </header>
+
+  <!-- PAGE LOADING -->
+  @if (pageLoading()) {
+    <div class="page-loading">
+      <span class="loading-spinner"></span>
+      <span>Loading product details...</span>
+    </div>
+  }
+
+  <!-- PRODUCT LOAD ERROR -->
+  @if (!pageLoading() && !productReady()) {
+    <div class="product-load-error">
+
+      <div class="error-icon">
+        <i class="fa-solid fa-box-open"></i>
+      </div>
+
+      <span class="error-overline">PRODUCT MANAGEMENT</span>
+
+      <h2>Unable to Load Product</h2>
+
+      <p>
+        {{ error() || 'The requested product could not be found.' }}
+      </p>
+
+      <a href="/admin/products" class="back-to-products">
+        <i class="fa-solid fa-arrow-left"></i>
+        Back to Products
+      </a>
+
+    </div>
+  }
+
+  <!-- PRODUCT FORM -->
+  @if (!pageLoading() && productReady()) {
+
+    <form
+      [formGroup]="productForm"
+      (ngSubmit)="submit()"
+      novalidate
+      [class.form-busy]="loading()"
+    >
+
+      <!-- PRODUCT INFORMATION -->
+      <section class="form-section product-section">
+
+        <div class="section-topline">
+          <div class="section-heading">
+
+            <div class="heading-icon">
+              <i class="fa-solid fa-cube"></i>
+            </div>
+
+            <div class="heading-copy">
+              <span class="section-index">01 / PRODUCT DETAILS</span>
+              <h2>Product Information</h2>
+              <p>Define your product identity and presentation.</p>
+            </div>
+
+          </div>
+
+          <span class="section-status">
+            <i class="fa-regular fa-pen-to-square"></i>
+            BASIC INFORMATION
+          </span>
+        </div>
+
+        <div class="product-editor">
+
+          <div class="product-fields">
+            <div class="form-grid">
+
+              <!-- BRAND -->
+              <div class="field brand-field">
+                <label for="productBrand">
+                  Product Brand <span class="required">*</span>
+                </label>
+
+                <div class="brand-select-wrapper">
+                  <select
+                    id="productBrand"
+                    formControlName="brandId"
+                    [disabled]="brandsLoading() || brands().length === 0"
+                  >
+                    <option value="" disabled>
+                      @if (brandsLoading()) {
+                        Loading brands...
+                      } @else {
+                        Select a brand
+                      }
+                    </option>
+
+                    @for (brand of brands(); track brand.id) {
+                      <option [value]="brand.id">
+                        {{ brand.name }}
+                      </option>
+                    }
+                  </select>
+
+                  <i class="fa-solid fa-chevron-down"></i>
+                </div>
+
+                @if (brandsLoading()) {
+                  <small class="field-hint">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                    Loading brands from Firebase...
+                  </small>
+                }
+
+                @if (!brandsLoading() && brands().length === 0) {
+                  <small class="field-error">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    {{ brandsError() || 'No active brands available.' }}
+                  </small>
+                }
+
+                @if (
+                  productForm.controls.brandId.touched &&
+                  productForm.controls.brandId.invalid
+                ) {
+                  <small class="field-error">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    Please select a brand.
+                  </small>
+                }
+              </div>
+
+              <!-- PRODUCT NAME -->
+              <div class="field">
+                <label for="productName">
+                  Product Name <span class="required">*</span>
+                </label>
+
+                <input
+                  id="productName"
+                  type="text"
+                  formControlName="n"
+                  dir="auto"
+                  placeholder="e.g. NIKE AIR MAX 90"
+                />
+
+                @if (
+                  productForm.controls.n.touched &&
+                  productForm.controls.n.invalid
+                ) {
+                  <small class="field-error">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    Product name is required.
+                  </small>
+                }
+              </div>
+
+              <!-- SUBTITLE -->
+              <div class="field">
+                <label for="productSubtitle">
+                  Subtitle <span class="required">*</span>
+                </label>
+
+                <input
+                  id="productSubtitle"
+                  type="text"
+                  formControlName="t"
+                  dir="auto"
+                  placeholder="e.g. Triple White"
+                />
+
+                @if (
+                  productForm.controls.t.touched &&
+                  productForm.controls.t.invalid
+                ) {
+                  <small class="field-error">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    Subtitle is required.
+                  </small>
+                }
+              </div>
+
+              <!-- PRICE -->
+              <div class="field">
+                <label for="productPrice">
+                  Selling Price <span class="required">*</span>
+                </label>
+
+                <div class="input-with-prefix">
+                  <span class="currency">LE</span>
+
+                  <input
+                    id="productPrice"
+                    type="number"
+                    formControlName="p"
+                    min="1"
+                    step="0.01"
+                    dir="ltr"
+                    placeholder="175"
+                  />
+                </div>
+
+                <small class="field-hint">
+                  Final customer price.
+                </small>
+
+                @if (
+                  productForm.controls.p.touched &&
+                  productForm.controls.p.invalid
+                ) {
+                  <small class="field-error">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    Enter a valid price.
+                  </small>
+                }
+              </div>
+
+              <!-- MAIN IMAGE -->
+              <div class="field upload-field main-upload-field">
+                <label for="productImage">
+                  Main Product Image <span class="required">*</span>
+                </label>
+
+                <input
+                  #mainImageInput
+                  id="productImage"
+                  class="file-input"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  (change)="onMainImageSelected($event)"
+                />
+
+                <div class="upload-control">
+                  <button
+                    type="button"
+                    class="upload-btn"
+                    [disabled]="mainImageUploading() || loading()"
+                    (click)="mainImageInput.click()"
+                  >
+                    @if (mainImageUploading()) {
+                      <i class="fa-solid fa-spinner fa-spin"></i>
+                      Uploading...
+                    } @else {
+                      <i class="fa-solid fa-cloud-arrow-up"></i>
+                      {{ productForm.controls.image.value ? 'Change Image' : 'Upload Image' }}
+                    }
+                  </button>
+
+                  <span class="upload-hint">
+                    PNG, JPG or WEBP · Max 10 MB
+                  </span>
+                </div>
+
+                @if (mainImageUploading()) {
+                  <div class="upload-progress">
+                    <div class="progress-track">
+                      <span [style.width.%]="mainImageProgress()"></span>
+                    </div>
+
+                    <small>{{ mainImageProgress() }}% uploaded</small>
+                  </div>
+                }
+
+                @if (productForm.controls.image.value) {
+                  <div class="uploaded-file">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Image uploaded successfully</span>
+
+                    <button
+                      type="button"
+                      (click)="removeMainImage()"
+                      [disabled]="loading() || mainImageUploading()"
+                      aria-label="Remove main image"
+                    >
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </div>
+                }
+
+                <small class="field-hint">
+                  This image will represent your product.
+                </small>
+
+                @if (
+                  productForm.controls.image.touched &&
+                  productForm.controls.image.invalid
+                ) {
+                  <small class="field-error">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    Main image is required.
+                  </small>
+                }
+              </div>
+
+            </div>
+          </div>
+
+          <!-- LIVE PREVIEW -->
+          <aside class="product-preview">
+
+            <div class="preview-label">
+              <span>LIVE PREVIEW</span>
+              <i class="fa-regular fa-eye"></i>
+            </div>
+
+            <div class="preview-image">
+
+              @if (productForm.controls.image.value) {
+                <img
+                  [src]="productForm.controls.image.value"
+                  alt="Product preview"
+                />
+              } @else {
+                <div class="preview-placeholder">
+                  <i class="fa-solid fa-shoe-prints"></i>
+                  <span>PRODUCT IMAGE</span>
+                  <small>Preview will appear here</small>
+                </div>
+              }
+
+              <span class="preview-tag">STORE</span>
+            </div>
+
+            <div class="preview-product-info">
+              <span class="preview-category">FOOTWEAR COLLECTION</span>
+
+              <span class="preview-brand">
+                @for (brand of brands(); track brand.id) {
+                  @if (brand.id === productForm.controls.brandId.value) {
+                    {{ brand.name }}
+                  }
+                }
+              </span>
+
+              <h3>
+                {{ productForm.controls.n.value || 'Product Name' }}
+              </h3>
+
+              <p>
+                {{ productForm.controls.t.value || 'Product subtitle' }}
+              </p>
+
+              <div class="preview-price">
+                <span>PRICE</span>
+
+                <strong>
+                  {{ productForm.controls.p.value || '0' }} LE
+                </strong>
+              </div>
+            </div>
+
+          </aside>
+
+        </div>
+
+        <!-- DESCRIPTION -->
+        <div class="description-field">
+          <div class="field">
+
+            <label for="productDescription">
+              Product Description <span class="required">*</span>
+            </label>
+
+            <textarea
+              id="productDescription"
+              formControlName="d"
+              rows="5"
+              dir="auto"
+              placeholder="Describe the materials, construction and design..."
+            ></textarea>
+
+            <small class="field-hint">
+              Describe the materials, design and features.
+            </small>
+
+            @if (
+              productForm.controls.d.touched &&
+              productForm.controls.d.invalid
+            ) {
+              <small class="field-error">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                Description is required.
+              </small>
+            }
+
+          </div>
+        </div>
+
+      </section>
+
+      <!-- PRODUCT VARIANTS -->
+      <section class="form-section variants-section">
+
+        <div class="section-topline">
+
+          <div class="section-heading">
+            <div class="heading-icon warm-icon">
+              <i class="fa-solid fa-palette"></i>
+            </div>
+
+            <div class="heading-copy">
+              <span class="section-index">02 / PRODUCT OPTIONS</span>
+              <h2>Product Variants</h2>
+              <p>Build your color collection and size availability.</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="add-btn"
+            [disabled]="loading()"
+            (click)="addVariant()"
+          >
+            <i class="fa-solid fa-plus"></i>
+            Add Color
+          </button>
+
+        </div>
+
+        <div formArrayName="variants">
+
+          @for (
+            variant of variants.controls;
+            track variant.controls.id.value;
+            let i = $index
+          ) {
+
+            <div class="variant-card" [formGroupName]="i">
+
+              <!-- VARIANT HEADER -->
+              <div class="variant-header">
+
+                <div class="variant-title">
+                  <span class="variant-number">
+                    {{ (i + 1).toString().padStart(2, '0') }}
+                  </span>
+
+                  <div>
+                    <span class="variant-overline">
+                      COLOR OPTION {{ (i + 1).toString().padStart(2, '0') }}
+                    </span>
+
+                    <h3>
+                      {{ variant.controls.name.value || 'New Variant' }}
+                    </h3>
+
+                    <p>Color and size configuration</p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  class="remove-btn"
+                  [disabled]="loading() || variantImageUploading(variant)()"
+                  (click)="removeVariant(i)"
+                  [attr.aria-label]="'Remove variant ' + (i + 1)"
+                >
+                  <i class="fa-regular fa-trash-can"></i>
+                  <span>Remove</span>
+                </button>
+
+              </div>
+
+              <!-- VARIANT EDITOR -->
+              <div class="variant-editor">
+
+                <div class="variant-fields">
+                  <div class="form-grid">
+
+                    <!-- COLOR NAME -->
+                    <div class="field">
+                      <label>
+                        Color Name <span class="required">*</span>
+                      </label>
+
+                      <input
+                        type="text"
+                        formControlName="name"
+                        dir="auto"
+                        placeholder="e.g. Terracotta"
+                      />
+
+                      @if (
+                        variant.controls.name.touched &&
+                        variant.controls.name.invalid
+                      ) {
+                        <small class="field-error">
+                          Color name is required.
+                        </small>
+                      }
+                    </div>
+
+                    <!-- COLOR CODE -->
+                    <div class="field">
+                      <label>
+                        Color Code <span class="required">*</span>
+                      </label>
+
+                      <div class="color-picker-field">
+                        <input
+                          type="color"
+                          formControlName="colorCode"
+                          [attr.aria-label]="'Choose color for variant ' + (i + 1)"
+                        />
+
+                        <span>
+                          {{ variant.controls.colorCode.value }}
+                        </span>
+                      </div>
+                    </div>
+
+                    <!-- VARIANT IMAGES -->
+                    <div class="field upload-field variant-multiple-upload">
+
+                      <label>
+                        Variant Images <span class="required">*</span>
+                      </label>
+
+                      <input
+                        #variantImageInput
+                        class="file-input"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        multiple
+                        (change)="onVariantImagesSelected($event, variant)"
+                      />
+
+                      <div class="upload-control">
+                        <button
+                          type="button"
+                          class="upload-btn"
+                          [disabled]="variantImageUploading(variant)() || loading()"
+                          (click)="variantImageInput.click()"
+                        >
+                          @if (variantImageUploading(variant)()) {
+                            <i class="fa-solid fa-spinner fa-spin"></i>
+                            Uploading...
+                          } @else {
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            Add Images
+                          }
+                        </button>
+
+                        <span class="upload-hint">
+                          Multiple images · Max 10 MB each
+                        </span>
+                      </div>
+
+                      @if (variantImageUploading(variant)()) {
+                        <div class="upload-progress">
+                          <div class="progress-track">
+                            <span [style.width.%]="variantImageProgress(variant)()"></span>
+                          </div>
+
+                          <small>
+                            {{ variantImageProgress(variant)() }}% uploaded
+                          </small>
+                        </div>
+                      }
+
+                      <div class="variant-upload-info">
+                        <i class="fa-regular fa-images"></i>
+                        <strong>{{ variant.controls.images.length }}</strong>
+                        <span>Images uploaded</span>
+                      </div>
+
+                      @if (
+                        variant.controls.images.touched &&
+                        variant.controls.images.invalid
+                      ) {
+                        <small class="field-error">
+                          <i class="fa-solid fa-circle-exclamation"></i>
+                          At least one image is required.
+                        </small>
+                      }
+
+                    </div>
+
+                  </div>
+                </div>
+
+                <!-- IMAGE GALLERY -->
+                <div class="variant-image-preview">
+
+                  @if (variant.controls.images.length > 0) {
+
+                    <div class="variant-gallery">
+
+                      <div class="variant-gallery-main">
+                        <img
+                          [src]="variant.controls.images.at(0).value"
+                          [alt]="variant.controls.name.value || 'Variant image'"
+                        />
+
+                        <span class="main-image-badge">MAIN IMAGE</span>
+
+                        <button
+                          type="button"
+                          class="remove-gallery-image"
+                          [disabled]="loading() || variantImageUploading(variant)()"
+                          (click)="removeVariantImage(variant, 0)"
+                          aria-label="Remove main variant image"
+                        >
+                          <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                      </div>
+
+                      @if (variant.controls.images.length > 1) {
+
+                        <div class="variant-gallery-thumbnails">
+
+                          @for (
+                            image of variant.controls.images.controls;
+                            track $index;
+                            let imageIndex = $index
+                          ) {
+
+                            @if (imageIndex > 0) {
+                              <div class="gallery-thumbnail">
+
+                                <img
+                                  [src]="image.value"
+                                  [alt]="(variant.controls.name.value || 'Variant') + ' image ' + (imageIndex + 1)"
+                                />
+
+                                <button
+                                  type="button"
+                                  [disabled]="loading() || variantImageUploading(variant)()"
+                                  (click)="removeVariantImage(variant, imageIndex)"
+                                  [attr.aria-label]="'Remove image ' + (imageIndex + 1)"
+                                >
+                                  <i class="fa-solid fa-xmark"></i>
+                                </button>
+
+                              </div>
+                            }
+
+                          }
+
+                        </div>
+                      }
+
+                    </div>
+
+                  } @else {
+
+                    <div class="variant-image-placeholder">
+                      <i class="fa-regular fa-images"></i>
+                      <span>COLOR GALLERY</span>
+                      <small>No images uploaded yet</small>
+                    </div>
+
+                  }
+
+                  <div
+                    class="variant-color-indicator"
+                    [style.background]="variant.controls.colorCode.value || '#777'"
+                  ></div>
+
+                </div>
+
+              </div>
+
+              <!-- SIZES -->
+              <div class="sizes-section">
+
+                <div class="sizes-heading">
+
+                  <div class="sizes-title">
+                    <div class="sizes-icon">
+                      <i class="fa-solid fa-ruler"></i>
+                    </div>
+
+                    <div>
+                      <h4>Available Sizes</h4>
+                      <p>Manage available sizes for this color.</p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="text-add-btn"
+                    [disabled]="loading()"
+                    (click)="addSize(i)"
+                  >
+                    <i class="fa-solid fa-plus"></i>
+                    Add Size
+                  </button>
+
+                </div>
+
+                <div formArrayName="sizes" class="sizes-list">
+
+                  @for (
+                    size of getSizes(i).controls;
+                    track $index;
+                    let j = $index
+                  ) {
+
+                    <div class="size-item">
+
+                      <input
+                        type="text"
+                        [formControlName]="j"
+                        dir="ltr"
+                        placeholder="Size"
+                        [attr.aria-label]="'Size ' + (j + 1)"
+                      />
+
+                      <button
+                        type="button"
+                        [disabled]="loading()"
+                        (click)="removeSize(i, j)"
+                        [attr.aria-label]="'Remove size ' + (j + 1)"
+                      >
+                        <i class="fa-solid fa-xmark"></i>
+                      </button>
+
+                    </div>
+
+                  }
+
+                </div>
+
+                @if (getSizes(i).length === 0) {
+                  <div class="sizes-empty">
+                    <i class="fa-regular fa-circle-info"></i>
+                    <span>No sizes added yet</span>
+                  </div>
+                }
+
+              </div>
+
+            </div>
+
+          }
+
+          <!-- EMPTY VARIANTS -->
+          @if (variants.length === 0) {
+
+            <div class="empty-variants">
+
+              <div class="empty-icon">
+                <i class="fa-solid fa-swatchbook"></i>
+              </div>
+
+              <span class="empty-overline">PRODUCT OPTIONS</span>
+
+              <h3>No Variants Added</h3>
+
+              <p>
+                Add color options to make your product available in different styles.
+              </p>
+
+              <button
+                type="button"
+                class="add-btn"
+                [disabled]="loading()"
+                (click)="addVariant()"
+              >
+                <i class="fa-solid fa-plus"></i>
+                Add First Color
+              </button>
+
+            </div>
+
+          }
+
+        </div>
+      </section>
+
+      <!-- ERROR -->
+      @if (error()) {
+        <div class="error-message" role="alert">
+          <i class="fa-solid fa-circle-exclamation"></i>
+
+          <div>
+            <strong>Something went wrong</strong>
+            <p>{{ error() }}</p>
+          </div>
+        </div>
+      }
+
+      <!-- FORM ACTIONS -->
+      <footer class="form-actions">
+
+        <div class="actions-note">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>
+            {{ isEditMode() ? 'Review your changes before updating.' : 'Review your product before publishing.' }}
+          </span>
+        </div>
+
+        <div class="actions-buttons">
+
+          <button
+            type="button"
+            class="cancel-btn"
+            [disabled]="loading() || activeUploads() > 0"
+            (click)="resetForm()"
+          >
+            <i
+              class="fa-solid"
+              [class.fa-rotate-left]="!isEditMode()"
+              [class.fa-arrow-rotate-left]="isEditMode()"
+            ></i>
+
+            {{ isEditMode() ? 'Discard Changes' : 'Reset Form' }}
+          </button>
+
+          <button
+            type="submit"
+            class="save-btn"
+            [disabled]="
+              loading() ||
+              activeUploads() > 0 ||
+              brandsLoading() ||
+              brands().length === 0
+            "
+          >
+
+            @if (loading()) {
+              <i class="fa-solid fa-spinner fa-spin"></i>
+              {{ isEditMode() ? 'Updating Product...' : 'Saving Product...' }}
+            } @else if (activeUploads() > 0) {
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+              Uploading Images...
+            } @else {
+              <i class="fa-solid fa-check"></i>
+              {{ isEditMode() ? 'Update Product' : 'Save Product' }}
+            }
+
+          </button>
+
+        </div>
+
+      </footer>
+
+    </form>
+  }
+
+</div>
